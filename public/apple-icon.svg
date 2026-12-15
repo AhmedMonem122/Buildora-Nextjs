@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="Buildora">
+  <rect width="180" height="180" rx="36" fill="#211a13"/>
+  <g transform="translate(45 28) scale(1.95)" fill="#e8a33d">
+    <rect x="16" y="10" width="28" height="11" rx="5.5"/>
+    <rect x="16" y="26.5" width="25" height="11" rx="5.5"/>
+    <rect x="16" y="43" width="30" height="11" rx="5.5"/>
+    <rect x="16" y="10" width="11" height="44"/>
+  </g>
+</svg>

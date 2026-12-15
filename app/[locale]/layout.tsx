@@ -38,6 +38,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       description: messages.meta.description,
     },
     twitter: { card: "summary_large_image", title: messages.meta.title, description: messages.meta.description },
+    icons: {
+      icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+      apple: [{ url: "/apple-icon.svg", type: "image/svg+xml" }],
+      shortcut: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    },
     robots: { index: true, follow: true },
   };
 }
