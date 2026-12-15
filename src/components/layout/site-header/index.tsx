@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/dropdown";
 import { notificationsApi } from "@/lib/api/social";
 import { useQuery } from "@tanstack/react-query";
+import { isRouteActive } from "@/lib/routing/active-route";
+import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
   const t = useTranslations("nav");
@@ -66,16 +68,23 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Primary" className="ms-4 hidden items-center gap-1 lg:flex">
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              aria-current={pathname === l.href ? "page" : undefined}
-              className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              {l.label}
-            </Link>
-          ))}
+          {links.map((l) => {
+            const active = isRouteActive(pathname, l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={active ? "page" : undefined}
+                data-active={active || undefined}
+                className={cn(
+                  "rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                  active && "bg-accent font-semibold text-foreground shadow-sm",
+                )}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
         </nav>
 
         <form onSubmit={submitSearch} className="ms-auto hidden w-full max-w-xs items-center md:flex" role="search">
@@ -91,12 +100,12 @@ export function SiteHeader() {
           <ThemeToggle />
           {isAuthenticated ? (
             <>
-              <Button asChild variant="ghost" size="icon" className="relative" aria-label={t("cart")}>
+              <Button asChild variant="ghost" size="icon" className={cn("relative", isRouteActive(pathname, `/${locale}/cart`) && "bg-accent text-foreground")} aria-label={t("cart")} aria-current={isRouteActive(pathname, `/${locale}/cart`) ? "page" : undefined}>
                 <Link href={`/${locale}/cart`}>
                   <ShoppingCart className="size-5" aria-hidden />
                 </Link>
               </Button>
-              <Button asChild variant="ghost" size="icon" className="relative" aria-label={t("notifications")}>
+              <Button asChild variant="ghost" size="icon" className={cn("relative", isRouteActive(pathname, `/${locale}/notifications`) && "bg-accent text-foreground")} aria-label={t("notifications")} aria-current={isRouteActive(pathname, `/${locale}/notifications`) ? "page" : undefined}>
                 <Link href={`/${locale}/notifications`}>
                   <Bell className="size-5" aria-hidden />
                   {(unread.data ?? 0) > 0 ? (
@@ -117,11 +126,11 @@ export function SiteHeader() {
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel>{user ? `${user.email}` : ""}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => router.push(`/${locale}/account`)}>{t("profile")}</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => router.push(`/${locale}/orders`)}>{t("orders")}</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => router.push(`/${locale}/messages`)}>{t("messages")}</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => router.push(`/${locale}/vendor/create`)}>{t("becomeVendor")}</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => router.push(`/${locale}/admin/dashboard`)}>{t("admin")}</DropdownMenuItem>
+                  <DropdownMenuItem className={cn(isRouteActive(pathname, `/${locale}/account`) && "bg-accent font-semibold")} aria-current={isRouteActive(pathname, `/${locale}/account`) ? "page" : undefined} onSelect={() => router.push(`/${locale}/account`)}>{t("profile")}</DropdownMenuItem>
+                  <DropdownMenuItem className={cn(isRouteActive(pathname, `/${locale}/orders`) && "bg-accent font-semibold")} aria-current={isRouteActive(pathname, `/${locale}/orders`) ? "page" : undefined} onSelect={() => router.push(`/${locale}/orders`)}>{t("orders")}</DropdownMenuItem>
+                  <DropdownMenuItem className={cn(isRouteActive(pathname, `/${locale}/messages`) && "bg-accent font-semibold")} aria-current={isRouteActive(pathname, `/${locale}/messages`) ? "page" : undefined} onSelect={() => router.push(`/${locale}/messages`)}>{t("messages")}</DropdownMenuItem>
+                  <DropdownMenuItem className={cn(isRouteActive(pathname, `/${locale}/vendor/create`) && "bg-accent font-semibold")} aria-current={isRouteActive(pathname, `/${locale}/vendor/create`) ? "page" : undefined} onSelect={() => router.push(`/${locale}/vendor/create`)}>{t("becomeVendor")}</DropdownMenuItem>
+                  <DropdownMenuItem className={cn(isRouteActive(pathname, `/${locale}/admin/dashboard`) && "bg-accent font-semibold")} aria-current={isRouteActive(pathname, `/${locale}/admin/dashboard`) ? "page" : undefined} onSelect={() => router.push(`/${locale}/admin/dashboard`)}>{t("admin")}</DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={() => void onLogout()}>
                     <LogOut className="me-2 size-4" aria-hidden />{t("logout")}
@@ -152,17 +161,49 @@ export function SiteHeader() {
             <Input id="mobile-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} />
           </form>
           <nav aria-label="Mobile" className="grid gap-1">
-            {links.map((l) => (
-              <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent">
-                {l.label}
-              </Link>
-            ))}
+            {links.map((l) => {
+              const active = isRouteActive(pathname, l.href);
+              return (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  aria-current={active ? "page" : undefined}
+                  data-active={active || undefined}
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    "rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    active && "bg-accent font-semibold text-foreground",
+                  )}
+                >
+                  {l.label}
+                </Link>
+              );
+            })}
             {isAuthenticated ? (
               <>
-                <Link href={`/${locale}/account`} onClick={() => setOpen(false)} className="rounded-md px-3 py-2.5 text-sm hover:bg-accent">{t("account")}</Link>
-                <Link href={`/${locale}/cart`} onClick={() => setOpen(false)} className="rounded-md px-3 py-2.5 text-sm hover:bg-accent">{t("cart")}</Link>
-                <Link href={`/${locale}/orders`} onClick={() => setOpen(false)} className="rounded-md px-3 py-2.5 text-sm hover:bg-accent">{t("orders")}</Link>
-                <Link href={`/${locale}/messages`} onClick={() => setOpen(false)} className="rounded-md px-3 py-2.5 text-sm hover:bg-accent">{t("messages")}</Link>
+                {[
+                  { href: `/${locale}/account`, label: t("account") },
+                  { href: `/${locale}/cart`, label: t("cart") },
+                  { href: `/${locale}/orders`, label: t("orders") },
+                  { href: `/${locale}/messages`, label: t("messages") },
+                ].map((l) => {
+                  const active = isRouteActive(pathname, l.href);
+                  return (
+                    <Link
+                      key={l.href}
+                      href={l.href}
+                      aria-current={active ? "page" : undefined}
+                      data-active={active || undefined}
+                      onClick={() => setOpen(false)}
+                      className={cn(
+                        "rounded-md px-3 py-2.5 text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        active && "bg-accent font-semibold text-foreground",
+                      )}
+                    >
+                      {l.label}
+                    </Link>
+                  );
+                })}
                 <button type="button" onClick={() => void onLogout()} className="rounded-md px-3 py-2.5 text-start text-sm hover:bg-accent cursor-pointer">{t("logout")}</button>
               </>
             ) : (

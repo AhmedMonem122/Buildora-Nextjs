@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Building2, Mail, ShieldCheck, Truck, BadgeCheck } from "lucide-react";
+import { FooterLink } from "./footer-link";
 
 export function SiteFooter() {
   const t = useTranslations("nav");
@@ -26,19 +27,19 @@ export function SiteFooter() {
         <nav aria-label="Footer">
           <h2 className="font-semibold">{locale === "ar" ? "التنقل" : "Navigate"}</h2>
           <ul className="mt-3 space-y-2 text-sm">
-            <li><Link className="text-muted-foreground hover:text-foreground" href={`/${locale}/products`}>{t("products")}</Link></li>
-            <li><Link className="text-muted-foreground hover:text-foreground" href={`/${locale}/categories`}>{t("categories")}</Link></li>
-            <li><Link className="text-muted-foreground hover:text-foreground" href={`/${locale}/about`}>{t("about")}</Link></li>
-            <li><Link className="text-muted-foreground hover:text-foreground" href={`/${locale}/services`}>{t("services")}</Link></li>
-            <li><Link className="text-muted-foreground hover:text-foreground" href={`/${locale}/contact`}>{t("contact")}</Link></li>
+            <li><FooterLink href={`/${locale}/products`}>{t("products")}</FooterLink></li>
+            <li><FooterLink href={`/${locale}/categories`}>{t("categories")}</FooterLink></li>
+            <li><FooterLink href={`/${locale}/about`}>{t("about")}</FooterLink></li>
+            <li><FooterLink href={`/${locale}/services`}>{t("services")}</FooterLink></li>
+            <li><FooterLink href={`/${locale}/contact`}>{t("contact")}</FooterLink></li>
           </ul>
         </nav>
         <div>
           <h2 className="font-semibold">{locale === "ar" ? "الحساب" : "Account"}</h2>
           <ul className="mt-3 space-y-2 text-sm">
-            <li><Link className="text-muted-foreground hover:text-foreground" href={`/${locale}/login`}>{t("login")}</Link></li>
-            <li><Link className="text-muted-foreground hover:text-foreground" href={`/${locale}/register`}>{t("register")}</Link></li>
-            <li><Link className="text-muted-foreground hover:text-foreground" href={`/${locale}/vendor/create`}>{t("becomeVendor")}</Link></li>
+            <li><FooterLink href={`/${locale}/login`}>{t("login")}</FooterLink></li>
+            <li><FooterLink href={`/${locale}/register`}>{t("register")}</FooterLink></li>
+            <li><FooterLink href={`/${locale}/vendor/create`}>{t("becomeVendor")}</FooterLink></li>
             <li className="flex items-center gap-2 text-muted-foreground"><Mail className="size-4" aria-hidden /> hello@buildora.demo</li>
           </ul>
         </div>

@@ -3,6 +3,8 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { isRouteActive } from "@/lib/routing/active-route";
+import { DashboardEntrance } from "@/components/shared/gsap-reveal";
 
 export interface ShellLink {
   href: string;
@@ -28,15 +30,16 @@ export function DashboardShell({
           <p className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
           <nav className="flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
             {links.map((l) => {
-              const active = pathname === l.href || pathname.startsWith(`${l.href}/`);
+              const active = isRouteActive(pathname, l.href);
               return (
                 <Link
                   key={l.href}
                   href={l.href}
                   aria-current={active ? "page" : undefined}
+                  data-active={active || undefined}
                   className={cn(
-                    "flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                    active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                    "flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                    active ? "bg-primary font-semibold text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
                   )}
                 >
                   {l.icon}
@@ -46,7 +49,9 @@ export function DashboardShell({
             })}
           </nav>
         </aside>
-        <main className="min-w-0">{children}</main>
+        <main className="min-w-0">
+          <DashboardEntrance>{children}</DashboardEntrance>
+        </main>
       </div>
     </div>
   );
