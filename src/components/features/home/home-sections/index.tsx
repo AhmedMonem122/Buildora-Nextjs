@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card-badge";
 import { GridSkeleton, EmptyState } from "@/components/shared/states";
 import { useAuth } from "@/providers/auth-provider";
 import { ProductCard, fallbackImage } from "@/components/features/products/product-card";
+import { Reveal } from "@/components/shared/gsap-reveal";
 
 export function HomeHero() {
   const t = useTranslations("home");
@@ -17,7 +18,7 @@ export function HomeHero() {
   return (
     <section className="hero-texture border-b bg-muted/30">
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-24">
-        <div>
+        <Reveal>
           <p className="mb-4 inline-flex items-center gap-2 rounded-full border bg-background px-3 py-1 text-xs font-semibold text-primary">
             <Layers className="size-3.5" aria-hidden /> {t("eyebrow")}
           </p>
@@ -43,8 +44,8 @@ export function HomeHero() {
               </div>
             ))}
           </dl>
-        </div>
-        <div className="relative">
+        </Reveal>
+        <Reveal delay={0.12} y={24} className="relative">
           <div className="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-2xl">
             <Image
               src="https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1400&q=80"
@@ -64,7 +65,7 @@ export function HomeHero() {
               <p className="text-xs text-muted-foreground">{locale === "ar" ? "عروض حقيقية من API" : "Real offers from the API"}</p>
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -96,9 +97,9 @@ export function HomeCategories() {
       ) : q.isError || roots.length === 0 ? (
         <EmptyState title={tc("noCategories")} sub={tc("noCategoriesSub")} />
       ) : (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Reveal scroll stagger="a[data-reveal-item]" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {roots.map((c, i) => (
-            <Link key={c.id} href={`/${locale}/products?category=${c.id}`} className="group relative overflow-hidden rounded-xl border">
+            <Link key={c.id} data-reveal-item href={`/${locale}/products?category=${c.id}`} className="group relative overflow-hidden rounded-xl border">
               <div className="relative aspect-[4/3]">
                 <Image src={fallbackImage(c.id + c.name)} alt="" fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover transition-transform duration-300 group-hover:scale-105" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
@@ -110,7 +111,7 @@ export function HomeCategories() {
               <span className="sr-only">{i}</span>
             </Link>
           ))}
-        </div>
+        </Reveal>
       )}
     </section>
   );
@@ -152,11 +153,11 @@ export function HomeProducts() {
         ) : q.isError || items.length === 0 ? (
           <EmptyState title={tcatalog("noProducts")} sub={tcatalog("noProductsSub")} />
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <Reveal scroll stagger="[data-reveal-card]" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((p) => (
-              <ProductCard key={p.id} product={p} />
+              <div key={p.id} data-reveal-card><ProductCard product={p} /></div>
             ))}
-          </div>
+          </Reveal>
         )}
       </div>
     </section>
@@ -181,9 +182,9 @@ export function HomeBenefits() {
     <>
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <h2 className="mb-8 text-center text-2xl font-bold tracking-tight sm:text-3xl">{t("benefits")}</h2>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <Reveal scroll stagger="[data-reveal-benefit]" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {benefits.map((b) => (
-            <Card key={b.title} className="p-6">
+            <Card key={b.title} data-reveal-benefit className="p-6">
               <span className="mb-4 flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <b.icon className="size-5" aria-hidden />
               </span>
@@ -191,7 +192,7 @@ export function HomeBenefits() {
               <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{b.text}</p>
             </Card>
           ))}
-        </div>
+        </Reveal>
       </section>
       <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8">
         <h2 className="mb-8 text-center text-2xl font-bold tracking-tight sm:text-3xl">{t("howItWorks")}</h2>
