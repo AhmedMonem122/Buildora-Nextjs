@@ -30,8 +30,13 @@ test("login page shows password toggle", async ({ page }) => {
 test("theme toggle switches to dark", async ({ page }) => {
   await page.goto("/en");
   await page.getByRole("button", { name: /theme/i }).click();
-  await page.getByRole("menuitem", { name: /dark/i }).click();
+  await expect(page.getByRole("menuitemcheckbox", { name: /dark/i })).toHaveAttribute("aria-checked", "false");
+  await page.getByRole("menuitemcheckbox", { name: /dark/i }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page.getByRole("menuitemcheckbox", { name: /dark/i })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /theme/i }).click();
+  await expect(page.getByRole("menuitemcheckbox", { name: /dark/i })).toHaveAttribute("aria-checked", "true");
 });
 
 test("unknown page shows not-found", async ({ page }) => {
