@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Buildora Frontend
 
-## Getting Started
+Premium multi-vendor marketplace frontend (Next.js 16 App Router, React 19, TypeScript strict) integrated with the Buildora NestJS backend (`/api/v1`, OpenAPI at `/docs-json`).
 
-First, run the development server:
+Demo/portfolio project: fictional content, Stripe **Test Mode** / mock provider only, no real transactions.
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # PowerShell: Copy-Item .env.example .env.local
+npm run dev                  # http://localhost:3000  → redirects to /en
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.local` keys:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | NestJS API base incl. `/api/v1` (default in `.env.example`: deployed Vercel API; local backend: `http://localhost:3000/api/v1`) |
+| `NEXT_PUBLIC_SITE_URL` | Canonical site URL for SEO/sitemap |
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Optional public Supabase config for realtime message updates (anon key only — never service-role) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Backend CORS/trusted origins must include the frontend origin for cookie-mode refresh + CSRF (`AUTH_TRUSTED_ORIGINS`, `CORS_ORIGINS` on the API).
 
-## Learn More
+## Commands
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run dev            # dev server
+npm run build          # production build
+npm run start          # production server
+npm run lint           # ESLint
+npm run typecheck      # tsc --noEmit
+npm test               # Vitest unit/component tests
+npm run test:e2e       # Playwright (builds + serves on :3100)
+npm run api:generate   # regenerate src/lib/api/openapi.d.ts from openapi.json
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Architecture notes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Routing/i18n:** `app/[locale]` with `next-intl` (`en` LTR / `ar` RTL, `<html lang dir>`), language switcher preserves path.
+- **Proxy:** `proxy.ts` (Next 16 Proxy convention) adds locale routing and optimistic redirects for protected segments using a non-credential hint cookie. The NestJS backend remains the authorization authority.
+- **Auth:** cookie-mode refresh (HttpOnly backend cookie) is the default path; access + CSRF tokens live **in memory only** (`src/lib/auth/token-store.ts`) — never `localStorage`. Single-flight refresh on 401 with CSRF recovery (`GET /auth/csrf`), no retry loops. Body-mode refresh tokens, if the backend is configured that way, are also kept in memory only.
+- **API:** typed Axios services per feature (`src/lib/api/*`), envelope unwrapping (`{success,data}`), normalized `ApiError`, TanStack Query for server state. Generated types: `src/lib/api/openapi.d.ts` from the committed `openapi.json` snapshot (`npm run api:generate`).
+- **Rendering:** Server Components for marketing/public pages (ISR categories, `serverGet` with `revalidate: 60`), Client Components for interactive dashboards/cart/forms. No user data is statically cached.
+- **Forms:** React Hook Form + Zod (password policy 12–128 chars mirrors the backend), show/hide password toggle, loading states on every submit action, skeleton loaders for every data-driven view.
+- **Known backend limitations (honest UI):** no public product-listing endpoint (products require auth; categories are public), no contact endpoint (form validates locally and says so), no wishlist endpoint (omitted), vendor membership/team management is read-only in UI per backend rules.
 
-## Deploy on Vercel
+## Tests
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Vitest + Testing Library: formatting, validation schemas, open-redirect guard, token store, password toggle, status badges (15 tests).
+- Playwright: home (LTR), Arabic RTL, protected-route redirect, login password toggle, dark theme, 404, products page — desktop + mobile projects (14 tests).
