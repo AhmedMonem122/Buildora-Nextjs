@@ -1,0 +1,291 @@
+/** Domain shapes observed from the NestJS backend (controllers/services + OpenAPI DTOs). Money fields arrive as decimal strings. */
+export interface PublicUser {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  status: string;
+  emailVerifiedAt: string | null;
+  createdAt: string;
+  phone?: unknown;
+  avatarUrl?: unknown;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  parentId: string | null;
+  status?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PublicCategoryNode {
+  id: string;
+  name: string;
+  parentId: string | null;
+  children: PublicCategoryNode[];
+}
+
+export interface CategoryTreeNode extends Category {
+  children?: CategoryTreeNode[];
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  primaryCategoryId: string;
+  additionalCategoryIds: string[];
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VariantValue {
+  attributeId?: string;
+  attributeOptionId?: string;
+  value?: string;
+  [key: string]: unknown;
+}
+
+export interface Variant {
+  id: string;
+  productId: string;
+  isDefault: boolean;
+  status: "ACTIVE" | "INACTIVE";
+  identityKey: string;
+  values: VariantValue[];
+  createdAt: string;
+  updatedAt: string;
+  product?: Product;
+}
+
+export interface Vendor {
+  id: string;
+  name: string;
+  slug: string;
+  status: "PENDING" | "ACTIVE" | "SUSPENDED" | "INACTIVE";
+  contactEmail: string | null;
+  phone: string | null;
+  description: string | null;
+  createdAt: string;
+}
+
+export interface VendorListing {
+  id: string;
+  vendorId: string;
+  variantId: string;
+  price: string;
+  currency: string;
+  status: "ACTIVE" | "INACTIVE";
+  createdAt: string;
+  updatedAt: string;
+  variant?: Variant;
+  inventory?: Inventory | null;
+}
+
+export interface Inventory {
+  id?: string;
+  listingId?: string;
+  quantity: number;
+  reserved?: number;
+  updatedAt?: string;
+}
+
+export interface ShippingRate {
+  id?: string;
+  vendorId?: string;
+  currency: string;
+  fee: string;
+}
+
+export interface CartItem {
+  id: string;
+  cartId?: string;
+  listingId: string;
+  quantity: number;
+}
+
+export interface Cart {
+  id: string;
+  userId?: string;
+  items: CartItem[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface OrderItem {
+  id: string;
+  orderId?: string;
+  vendorOrderId?: string;
+  listingId: string;
+  vendorId: string;
+  productName?: string;
+  quantity: number;
+  unitPrice: string;
+  discountAmount?: string;
+  lineTotal?: string;
+}
+
+export interface Shipment {
+  id: string;
+  vendorOrderId?: string;
+  status: string;
+  carrier?: string | null;
+  trackingNumber?: string | null;
+  createdAt?: string;
+}
+
+export interface VendorOrder {
+  id: string;
+  orderId?: string;
+  vendorId: string;
+  status: string;
+  currency: string;
+  productSubtotal?: string;
+  discountAmount?: string;
+  shippingFee?: string;
+  commissionRate?: string;
+  commissionAmount?: string;
+  vendorPayout?: string;
+  total?: string;
+  shipment?: Shipment | null;
+}
+
+export interface Payment {
+  id: string;
+  orderId?: string;
+  provider?: string;
+  status: string;
+  amount?: string;
+  currency?: string;
+  refunds?: Refund[];
+}
+
+export interface Refund {
+  id: string;
+  paymentId?: string;
+  status: string;
+  amount?: string;
+  currency?: string;
+}
+
+export interface Order {
+  id: string;
+  userId?: string;
+  status: string;
+  currency: string;
+  productSubtotal?: string;
+  discountTotal?: string;
+  shippingTotal?: string;
+  total?: string;
+  couponCode?: string | null;
+  items: OrderItem[];
+  vendorOrders?: VendorOrder[];
+  payments?: Payment[];
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+  discountValue: string;
+  status?: string;
+  maxRedemptions?: number | null;
+  perUserLimit?: number | null;
+  redemptionCount?: number;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  createdAt?: string;
+}
+
+export interface Conversation {
+  id: string;
+  type: "DIRECT" | "GROUP";
+  subject?: string | null;
+  createdById: string;
+  unreadCount?: number;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface Message {
+  id: string;
+  conversationId: string;
+  senderUserId: string;
+  senderVendorId?: string | null;
+  body?: string | null;
+  attachments?: unknown;
+  createdAt: string;
+}
+
+export interface Participant {
+  userId: string;
+  vendorId?: string | null;
+  role?: string;
+  [key: string]: unknown;
+}
+
+export interface AppNotification {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  body: string | null;
+  data?: unknown;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface RfqQuote {
+  id: string;
+  requestId?: string;
+  vendorId: string;
+  price: string;
+  message?: string | null;
+  status?: string;
+  createdAt?: string;
+}
+
+export interface RfqRequest {
+  id: string;
+  subject: string;
+  description?: string | null;
+  status?: string;
+  requesterId?: string;
+  quotes?: RfqQuote[];
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface Review {
+  id: string;
+  orderItemId?: string;
+  userId?: string;
+  rating: number;
+  comment?: string | null;
+  createdAt?: string;
+}
+
+export interface Attribute {
+  id: string;
+  name: string;
+  [key: string]: unknown;
+}
+
+export interface LoginResponse {
+  user: PublicUser;
+  accessToken: string;
+  csrfToken?: string;
+  refreshToken?: string;
+  expiresIn: number;
+}
+
+export interface RefreshResponse {
+  accessToken: string;
+  csrfToken?: string;
+  refreshToken?: string;
+  expiresIn: number;
+}

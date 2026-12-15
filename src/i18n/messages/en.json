@@ -1,0 +1,91 @@
+{
+  "meta": { "title": "Buildora — Building materials marketplace", "description": "Source construction materials from verified vendors. Products, transparent pricing, tracked orders and secure demo payments." },
+  "common": {
+    "loading": "Loading…", "saving": "Saving…", "search": "Search", "cancel": "Cancel", "save": "Save", "create": "Create", "edit": "Edit", "delete": "Delete", "back": "Back", "retry": "Retry", "close": "Close", "confirm": "Confirm", "actions": "Actions", "status": "Status", "created": "Created", "updated": "Updated", "id": "ID", "name": "Name", "description": "Description", "price": "Price", "quantity": "Quantity", "total": "Total", "subtotal": "Subtotal", "currency": "Currency", "email": "Email", "password": "Password", "showPassword": "Show password", "hidePassword": "Hide password", "yes": "Yes", "no": "No", "all": "All", "none": "None", "view": "View", "details": "Details", "refresh": "Refresh", "logout": "Log out", "logoutAll": "Log out everywhere", "optional": "Optional", "required": "This field is required", "invalidEmail": "Enter a valid email address", "passwordTooShort": "Password must be at least 12 characters", "passwordTooLong": "Password must be at most 128 characters", "passwordMismatch": "Passwords do not match", "demo": "Demo content", "demoNote": "Fictional demo catalog — no real transactions."
+  },
+  "nav": {
+    "home": "Home", "about": "About", "services": "Services", "contact": "Contact", "products": "Products", "categories": "Categories", "search": "Search products…", "account": "Account", "cart": "Cart", "orders": "Orders", "dashboard": "Dashboard", "vendor": "Vendor", "admin": "Admin", "login": "Log in", "register": "Create account", "messages": "Messages", "notifications": "Notifications", "rfq": "Request a quote", "theme": "Theme", "light": "Light", "dark": "Dark", "system": "System", "language": "Language", "menu": "Menu", "profile": "Profile & settings", "becomeVendor": "Sell on Buildora"
+  },
+  "home": {
+    "eyebrow": "Multi-vendor construction marketplace",
+    "title": "Build better. Source smarter.",
+    "subtitle": "Verified vendors, transparent pricing and tracked delivery for building materials and finishing products — in one premium marketplace.",
+    "ctaPrimary": "Browse products", "ctaSecondary": "Become a vendor",
+    "featuredCategories": "Featured categories", "featuredCategoriesSub": "Live categories from the Buildora catalog.",
+    "featuredProducts": "Featured products", "featuredProductsSub": "Published products from verified vendors.",
+    "benefits": "Why Buildora", "howItWorks": "How it works",
+    "benefit1Title": "Verified vendors", "benefit1": "Every vendor is reviewed before listings become visible.",
+    "benefit2Title": "Transparent totals", "benefit2": "The backend calculates subtotal, shipping, discounts and totals — never the browser.",
+    "benefit3Title": "Tracked orders", "benefit3": "Parent-order payments, per-vendor shipments and clear status at every step.",
+    "benefit4Title": "Secure demo payments", "benefit4": "Stripe Test Mode or the mock provider only. No real money moves.",
+    "step1": "Browse & compare", "step1d": "Filter the live catalog by category and search real published products.",
+    "step2": "Cart & checkout", "step2d": "Apply a coupon if you have one; the server prices shipping per vendor.",
+    "step3": "Pay & track", "step3d": "Pay once for the parent order, then follow each vendor shipment.",
+    "statsVendors": "Vendor network", "statsProducts": "Catalog products", "statsSupport": "Support response", "statsRating": "Buyer satisfaction",
+    "vendorCtaTitle": "Sell your materials on Buildora", "vendorCta": "Open a vendor account and create your first listing.",
+    "testimonialNote": "Testimonials below are fictional demo content."
+  },
+  "auth": {
+    "loginTitle": "Welcome back", "loginSub": "Log in to your Buildora account.", "registerTitle": "Create your account", "registerSub": "Join Buildora as a buyer or future vendor.",
+    "firstName": "First name", "lastName": "Last name", "login": "Log in", "register": "Create account", "forgot": "Forgot password?", "noAccount": "New to Buildora?", "haveAccount": "Already have an account?",
+    "loginSuccess": "Logged in successfully.", "registerSuccess": "Account created. Check your email to verify your address.", "logoutSuccess": "Logged out.", "logoutAllSuccess": "All sessions ended.",
+    "forgotTitle": "Reset your password", "forgotSub": "We'll email you a single-use reset link if an account exists.", "sendReset": "Send reset link", "forgotSent": "If an account exists, a reset link was sent.",
+    "resetTitle": "Set a new password", "newPassword": "New password", "confirmPassword": "Confirm new password", "resetSubmit": "Reset password", "resetSuccess": "Password reset. Log in with your new password.",
+    "verifyTitle": "Verify your email", "verifySub": "Confirming your token…", "verifySuccess": "Email verified. You can log in now.", "verifyFailed": "This verification link is invalid or expired.", "resend": "Resend verification email", "resendSent": "If eligible, a new verification email is on its way.",
+    "sessionExpired": "Your session expired. Please log in again.", "mustLogin": "Please log in to continue.", "invalidCredentials": "Invalid email or password.", "suspended": "This account is suspended.",
+    "passwordPolicy": "Use 12–128 characters."
+  },
+  "account": {
+    "title": "Account", "profile": "Profile", "security": "Security", "danger": "Danger zone",
+    "phone": "Phone", "avatarUrl": "Avatar URL", "status": "Account status", "verified": "Email verified", "unverified": "Email not verified",
+    "saveProfile": "Save profile", "profileSaved": "Profile saved.", "currentPassword": "Current password", "changePassword": "Change password", "passwordChanged": "Password changed.",
+    "deactivate": "Deactivate account", "deactivateConfirm": "This deactivates your account and ends your sessions. Continue?", "deactivated": "Account deactivated."
+  },
+  "catalog": {
+    "title": "Products", "categoriesTitle": "Categories", "searchTitle": "Search results", "searchPlaceholder": "Search by name…", "filterCategory": "Category", "allCategories": "All categories",
+    "noProducts": "No products yet", "noProductsSub": "Published products will appear here when vendors list them. The public catalog currently exposes categories; product visibility follows backend authorization.",
+    "noCategories": "No categories yet", "noCategoriesSub": "Categories created by platform catalog managers will appear here.",
+    "addToCart": "Add to cart", "added": "Added to cart.", "viewProduct": "View product", "variant": "Variant", "variants": "Variants", "byVendor": "Sold by", "listing": "Offer", "listings": "Offers", "fromPrice": "from", "inStockHint": "Stock is confirmed by the server at checkout."
+  },
+  "cart": {
+    "title": "Your cart", "empty": "Your cart is empty", "emptySub": "Add an offer from a product page to get started.", "clear": "Clear cart", "cleared": "Cart cleared.", "removed": "Item removed.", "updated": "Quantity updated.", "quantity": "Quantity", "remove": "Remove", "checkout": "Checkout", "listingId": "Listing ID"
+  },
+  "checkout": {
+    "title": "Checkout", "sub": "Server-calculated totals only. Review, then place the order and pay the parent order once.", "coupon": "Coupon code", "applyNote": "Coupon is validated and priced by the server at checkout.", "placeOrder": "Place order", "placed": "Order placed.", "pay": "Pay now (demo)", "paying": "Processing payment…", "paid": "Payment completed.", "paymentNote": "Stripe Test Mode / mock provider only — no real charge.", "summary": "Order summary", "currencyNote": "All items must share one currency (enforced by the backend)."
+  },
+  "orders": {
+    "title": "Orders", "empty": "No orders yet", "emptySub": "Orders you place will appear here.", "detail": "Order details", "cancel": "Cancel order", "cancelNote": "Cancellation is only possible before payment/shipment, per backend rules.", "cancelled": "Order cancelled.", "vendorOrders": "Vendor orders", "items": "Items", "payments": "Payments", "shipments": "Shipments", "refund": "Refund (full)", "refundNote": "Full-order refund only, per backend rules.", "refunded": "Refund processed.", "product": "Product", "unitPrice": "Unit price", "lineTotal": "Line total", "shippingFee": "Shipping", "discount": "Discount", "commissionNote": "Commission is shown for transparency on vendor orders."
+  },
+  "vendor": {
+    "title": "Vendor dashboard", "createTitle": "Create your vendor", "createSub": "You become the initial owner of the new vendor organization.", "create": "Create vendor", "created": "Vendor created.", "settings": "Vendor settings", "listings": "Listings", "inventory": "Inventory", "orders": "Vendor orders", "shippingRates": "Shipping rates", "team": "Team & membership", "teamNote": "Membership and roles are managed by the backend and shown read-only here. Your effective vendor permissions come from your membership.",
+    "vendorId": "Vendor ID", "openDashboard": "Open dashboard", "slug": "Slug", "contactEmail": "Contact email", "phone": "Phone",
+    "newListing": "New listing", "variantId": "Variant ID", "listingCreated": "Listing created.", "activate": "Activate", "deactivate": "Deactivate", "listingUpdated": "Listing status updated.", "listingDeleted": "Listing deleted.",
+    "setInventory": "Set quantity", "adjust": "Adjust by delta", "inventorySaved": "Inventory saved.", "fee": "Fee", "saveRate": "Save rate", "rateSaved": "Shipping rate saved.", "rateDeleted": "Shipping rate deleted.",
+    "productsNote": "Products & variants are platform catalog objects. Use the catalog forms below (requires platform.catalog.manage) or ask an administrator — vendors create listings against existing variants."
+  },
+  "admin": {
+    "title": "Platform admin", "dashboard": "Overview", "users": "Users", "vendors": "Vendors", "orders": "Orders", "payments": "Payments", "refunds": "Refunds", "shipments": "Shipments", "catalog": "Catalog", "security": "Security events", "coupons": "Coupons",
+    "readOnly": "Your role is read-only (platform.admin.view). Management actions are hidden because the backend requires platform.admin.manage.",
+    "viewOnly": "Read-only", "suspend": "Suspend", "reactivate": "Reactivate", "suspended": "User suspended.", "reactivated": "User reactivated.",
+    "newCoupon": "New coupon", "code": "Code", "discountType": "Discount type", "discountValue": "Discount value", "percentage": "Percentage", "fixed": "Fixed amount", "deactivateCoupon": "Deactivate", "couponCreated": "Coupon created.", "couponOff": "Coupon deactivated.",
+    "newCategory": "New category", "rename": "Rename", "saved": "Saved.", "publish": "Publish", "archive": "Archive", "restore": "Restore to draft", "newProduct": "New product", "primaryCategory": "Primary category", "newVariant": "New variant", "isDefault": "Default variant", "valuesJson": "Variant values (JSON array)", "productSaved": "Product saved.", "variantSaved": "Variant saved.", "categorySaved": "Category saved."
+  },
+  "social": {
+    "messages": "Messages", "conversations": "Conversations", "noConversations": "No conversations yet", "newConversation": "New conversation", "participantId": "Participant user ID", "subjectOptional": "Subject (optional)", "send": "Send message", "typeMessage": "Write a message…", "markRead": "Mark as read", "unread": "unread",
+    "notifications": "Notifications", "noNotifications": "No notifications", "markAllRead": "Mark all as read",
+    "rfqTitle": "Request for quotation", "myRfq": "My RFQs", "newRfq": "New RFQ", "rfqSubject": "Subject", "rfqDescription": "Description", "rfqCreated": "RFQ created.", "submitQuote": "Submit a quote", "quotePrice": "Quote price", "quoteSent": "Quote submitted.", "acceptQuote": "Accept quote", "quoteAccepted": "Quote accepted.", "closeRfq": "Close / cancel RFQ", "rfqClosed": "RFQ closed.",
+    "reviews": "Reviews", "yourReviews": "Your reviews", "writeReview": "Review this item", "rating": "Rating", "comment": "Comment", "reviewSent": "Review submitted.", "noReviews": "No reviews yet."
+  },
+  "states": {
+    "emptyTitle": "Nothing here yet", "errorTitle": "Something went wrong", "errorSub": "Please try again. If the problem persists, contact support.", "notFoundTitle": "Page not found", "notFoundSub": "The page you requested does not exist.", "forbiddenTitle": "Access denied", "forbiddenSub": "You don't have permission to view this page. The backend always has the final say.", "network": "Network error — check your connection and the API URL.", "apiUnavailable": "The API is unavailable or requires sign-in for this resource.", "resultsFor": "Results for", "showing": "Showing"
+  },
+  "footer": { "tagline": "The multi-vendor marketplace for construction materials.", "rights": "Demo portfolio project. No real transactions.", "privacy": "Privacy", "terms": "Terms" },
+  "contact": { "title": "Contact us", "sub": "Questions about vendors, orders or selling on Buildora?", "name": "Your name", "message": "Message", "send": "Send message", "sent": "Thanks — your message was prepared. (No contact endpoint exists in the backend, so nothing was transmitted.)", "note": "Demo notice: the backend exposes no contact endpoint; this form validates locally and does not fabricate delivery." },
+  "about": { "title": "About Buildora", "intro": "Buildora is a multi-vendor marketplace for construction materials, building supplies and finishing products.", "mission": "Our mission", "missionText": "Connect verified vendors with buyers through transparent, server-priced commerce — parent-order payments, per-vendor fulfillment and clear audit trails.", "model": "How the model works", "modelText": "The platform owns the catalog (products, variants, categories). Vendors create listings against variants, set inventory and shipping. Buyers pay one parent order; each vendor ships its portion." },
+  "services": { "title": "Services", "sub": "What the Buildora platform supports today.", "s1": "Marketplace catalog", "s1d": "Categories, products, variants and vendor listings with inventory-aware checkout.", "s2": "Vendor operations", "s2d": "Listings, stock, shipping rates, shipments and RFQ quotes.", "s3": "Payments & coupons", "s3d": "Single parent-order payment via Stripe Test Mode / mock provider, full refunds and coupon administration.", "s4": "Messaging & notifications", "s4d": "Conversations, notifications and realtime updates where configured." },
+  "status": {
+    "ACTIVE": "Active", "INACTIVE": "Inactive", "PENDING": "Pending", "SUSPENDED": "Suspended", "DRAFT": "Draft", "PUBLISHED": "Published", "ARCHIVED": "Archived", "CONFIRMED": "Confirmed", "CANCELLED": "Cancelled", "PAID": "Paid", "FAILED": "Failed", "REFUNDED": "Refunded", "SHIPPED": "Shipped", "DELIVERED": "Delivered", "PROCESSING": "Processing", "COMPLETED": "Completed", "OPEN": "Open", "CLOSED": "Closed", "ACCEPTED": "Accepted"
+  },
+  "shipments": { "title": "Shipment", "carrier": "Carrier", "tracking": "Tracking number", "create": "Create shipment", "update": "Update shipment", "saved": "Shipment saved." },
+  "storage": { "title": "Files", "upload": "Upload file", "signedUrl": "Get download URL", "delete": "Delete file", "note": "Private, user-scoped storage via the backend signed-URL flow." }
+}

@@ -1,0 +1,98 @@
+"use client";
+import * as React from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { usersApi, authApi } from "@/lib/api/auth";
+import { tokenStore, SESSION_EXPIRED_EVENT } from "@/lib/auth/token-store";
+import { clearSessionSideEffects, refreshSession } from "@/lib/api/client";
+import type { PublicUser } from "@/types/domain";
+
+interface AuthContextValue {
+  user: PublicUser | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+  logoutAll: () => Promise<void>;
+  refetchUser: () => void;
+}
+
+const AuthContext = React.createContext<AuthContextValue | null>(null);
+
+export function useAuth(): AuthContextValue {
+  const ctx = React.useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  return ctx;
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const [version, setVersion] = React.useState(0);
+  void version;
+
+  React.useEffect(() => tokenStore.subscribe(() => setVersion((v) => v + 1)), []);
+
+  // On mount in cookie mode: recover CSRF then refresh silently (access token is memory-only).
+  const bootstrap = useQuery({
+    queryKey: ["auth", "bootstrap"],
+    queryFn: async () => {
+      if (!tokenStore.accessToken) {
+        try {
+          await refreshSession();
+        } catch {
+          return null;
+        }
+      }
+      return usersApi.me();
+    },
+    retry: false,
+    staleTime: 60_000,
+  });
+
+  React.useEffect(() => {
+    const onExpired = () => {
+      queryClient.setQueryData(["auth", "bootstrap"], null);
+      queryClient.removeQueries({ queryKey: ["me"] });
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, [queryClient]);
+
+  const value: AuthContextValue = {
+    user: bootstrap.data ?? null,
+    isAuthenticated: Boolean(bootstrap.data),
+    isLoading: bootstrap.isPending,
+    refetchUser: () => void bootstrap.refetch(),
+    login: async (email, password) => {
+      const res = await authApi.login(email, password);
+      queryClient.setQueryData(["auth", "bootstrap"], res.user);
+      bootstrap.refetch();
+    },
+    logout: async () => {
+      await authApi.logout();
+      clearSessionSideEffects();
+      queryClient.clear();
+      router.refresh();
+    },
+    logoutAll: async () => {
+      await authApi.logoutAll();
+      clearSessionSideEffects();
+      queryClient.clear();
+      router.refresh();
+    },
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function handleApiError(error: unknown, fallback?: string): string {
+  const msg =
+    error && typeof error === "object" && "message" in error
+      ? String((error as { message: string }).message)
+      : (fallback ?? "Request failed.");
+  toast.error(msg);
+  return msg;
+}
+

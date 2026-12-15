@@ -1,0 +1,292 @@
+"use client";
+import * as React from "react";
+import { useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
+import { useTranslations, useLocale } from "next-intl";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Send, Bell, CheckCheck, MessageSquare, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input, Label, Textarea } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card-badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { messagingApi, notificationsApi, rfqApi } from "@/lib/api/social";
+import { useAuth } from "@/providers/auth-provider";
+import { EmptyState, ErrorState, ListSkeleton, StatusBadge } from "@/components/shared/states";
+import { formatDateTime, intlLocale, truncateId } from "@/lib/utils";
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
+import { createClient } from "@supabase/supabase-js";
+
+export function ConversationsList() {
+  const t = useTranslations("social");
+  const locale = useLocale();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = React.useState(false);
+  const [participantId, setParticipantId] = React.useState("");
+  const [subject, setSubject] = React.useState("");
+  const q = useQuery({ queryKey: ["conversations"], queryFn: () => messagingApi.listConversations() });
+  const create = useMutation({
+    mutationFn: () => messagingApi.createConversation({ type: "DIRECT", subject: subject || undefined, participants: [{ userId: participantId }] }),
+    onSuccess: (c) => { toast.success(t("newConversation")); setOpen(false); void queryClient.invalidateQueries({ queryKey: ["conversations"] }); router.push(`/${locale}/messages/${c.id}`); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button type="button" onClick={() => setOpen(true)}><MessageSquare className="size-4" aria-hidden /> {t("newConversation")}</Button>
+      </div>
+      {q.isPending ? <ListSkeleton /> : q.isError ? <ErrorState onRetry={() => void q.refetch()} /> : !q.data?.length ? (
+        <EmptyState title={t("noConversations")} />
+      ) : (
+        <ul className="space-y-3">
+          {q.data.map((c) => (
+            <li key={c.id}>
+              <Link href={`/${locale}/messages/${c.id}`} className="flex items-center gap-3 rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
+                <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary"><MessageSquare className="size-5" aria-hidden /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{c.subject ?? truncateId(c.id)}</span>
+                  <span className="block text-xs text-muted-foreground">{c.type} · {formatDateTime(c.updatedAt ?? c.createdAt, intlLocale(locale))}</span>
+                </span>
+                {(c.unreadCount ?? 0) > 0 ? <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">{c.unreadCount} {t("unread")}</span> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{t("newConversation")}</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2"><Label htmlFor="participant">{t("participantId")}</Label><Input id="participant" dir="ltr" value={participantId} onChange={(e) => setParticipantId(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="subject">{t("subjectOptional")}</Label><Input id="subject" value={subject} onChange={(e) => setSubject(e.target.value)} /></div>
+            <Button type="button" className="w-full" loading={create.isPending} disabled={create.isPending || !participantId.trim()} onClick={() => create.mutate()}>{t("newConversation")}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+export function ConversationDetail({ id }: { id: string }) {
+  const t = useTranslations("social");
+  const locale = useLocale();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const [body, setBody] = React.useState("");
+
+  const messages = useQuery({ queryKey: ["messages", id], queryFn: () => messagingApi.listMessages(id) });
+  const participants = useQuery({ queryKey: ["participants", id], queryFn: () => messagingApi.participants(id), retry: false });
+
+  // Realtime (optional): subscribe only with public anon config; failures fall back to refetch polling.
+  React.useEffect(() => {
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+    let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | undefined;
+    try {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      channel = supabase
+        .channel(`conversation-${id}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${id}` }, () => {
+          void queryClient.invalidateQueries({ queryKey: ["messages", id] });
+        })
+        .subscribe();
+    } catch {
+      return;
+    }
+    return () => {
+      void channel?.unsubscribe();
+    };
+  }, [id, queryClient]);
+
+  const send = useMutation({
+    mutationFn: () => messagingApi.sendMessage(id, body.trim()),
+    onSuccess: () => { setBody(""); void queryClient.invalidateQueries({ queryKey: ["messages", id] }); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+  });
+  const markRead = useMutation({ mutationFn: () => messagingApi.markRead(id), onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["conversations"] }) });
+
+  React.useEffect(() => { markRead.mutate(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  if (messages.isPending) return <ListSkeleton rows={3} />;
+  if (messages.isError) return <ErrorState onRetry={() => void messages.refetch()} />;
+
+  return (
+    <div className="space-y-4">
+      <Button asChild variant="ghost" size="sm"><Link href={`/${locale}/messages`}>← {t("conversations")}</Link></Button>
+      {participants.data?.length ? (
+        <p className="text-xs text-muted-foreground">{participants.data.length} participants · {participants.data.map((p) => truncateId(String(p.userId ?? ""))).join(", ")}</p>
+      ) : null}
+      <div className="space-y-3" aria-live="polite">
+        {(messages.data ?? []).length === 0 ? (
+          <EmptyState title={t("noConversations")} />
+        ) : (
+          (messages.data ?? []).map((m) => {
+            const mine = user?.id === m.senderUserId;
+            return (
+              <div key={m.id} className={mine ? "flex justify-end" : "flex justify-start"}>
+                <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${mine ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
+                  <p className="whitespace-pre-wrap text-sm">{m.body ?? ""}</p>
+                  <p className={`mt-1 text-[11px] ${mine ? "opacity-80" : "text-muted-foreground"}`}>{formatDateTime(m.createdAt, intlLocale(locale))}</p>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+      <form
+        onSubmit={(e) => { e.preventDefault(); if (body.trim()) send.mutate(); }}
+        className="sticky bottom-4 flex gap-2 rounded-xl border bg-card p-2 shadow-lg"
+      >
+        <label htmlFor="message-body" className="sr-only">{t("typeMessage")}</label>
+        <Input id="message-body" value={body} onChange={(e) => setBody(e.target.value)} placeholder={t("typeMessage")} className="border-0 shadow-none focus-visible:ring-0" />
+        <Button type="submit" loading={send.isPending} disabled={send.isPending || !body.trim()} aria-label={t("send")}>
+          <Send className="size-4" aria-hidden /> <span className="hidden sm:inline">{t("send")}</span>
+        </Button>
+      </form>
+      <button type="button" className="hidden" onClick={() => router.refresh()} aria-hidden tabIndex={-1} />
+    </div>
+  );
+}
+
+export function NotificationsList() {
+  const t = useTranslations("social");
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const q = useQuery({ queryKey: ["notifications"], queryFn: () => notificationsApi.list() });
+  const invalidate = () => { void queryClient.invalidateQueries({ queryKey: ["notifications"] }); void queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count"] }); };
+  const markOne = useMutation({ mutationFn: (id: string) => notificationsApi.markRead(id), onSuccess: invalidate });
+  const markAll = useMutation({ mutationFn: () => notificationsApi.markAllRead(), onSuccess: () => { toast.success(t("markAllRead")); invalidate(); }, onError: (e) => toast.error(e instanceof Error ? e.message : "Failed.") });
+
+  if (q.isPending) return <ListSkeleton />;
+  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (!q.data?.length) return <EmptyState title={t("noNotifications")} />;
+  return (
+    <div className="space-y-3">
+      <div className="flex justify-end"><Button type="button" variant="outline" size="sm" loading={markAll.isPending} onClick={() => markAll.mutate()}><CheckCheck className="size-4" aria-hidden /> {t("markAllRead")}</Button></div>
+      <ul className="space-y-3">
+        {q.data.map((n) => (
+          <li key={n.id} className={`flex items-start gap-3 rounded-xl border bg-card p-4 ${!n.readAt ? "border-primary/40" : ""}`}>
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Bell className="size-5" aria-hidden /></span>
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{n.title}</p>
+              {n.body ? <p className="text-sm text-muted-foreground">{n.body}</p> : null}
+              <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(n.createdAt, intlLocale(locale))} · {n.type}</p>
+            </div>
+            {!n.readAt ? (
+              <Button type="button" variant="ghost" size="sm" loading={markOne.isPending} onClick={() => markOne.mutate(n.id)}>{t("markRead")}</Button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function RfqClient() {
+  const t = useTranslations("social");
+  const tc = useTranslations("common");
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const q = useQuery({ queryKey: ["rfq"], queryFn: () => rfqApi.list() });
+  const [subject, setSubject] = React.useState("");
+  const [description, setDescription] = React.useState("");
+  const [quoteRfq, setQuoteRfq] = React.useState<string | null>(null);
+  const [vendorId, setVendorId] = React.useState("");
+  const [price, setPrice] = React.useState("");
+  const [message, setMessage] = React.useState("");
+
+  const invalidate = () => void queryClient.invalidateQueries({ queryKey: ["rfq"] });
+  const create = useMutation({
+    mutationFn: () => rfqApi.create({ subject, description: description || undefined }),
+    onSuccess: () => { toast.success(t("rfqCreated")); setSubject(""); setDescription(""); invalidate(); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+  });
+  const quote = useMutation({
+    mutationFn: () => rfqApi.submitQuote(quoteRfq!, { vendorId, price: Number(price), message: message || undefined }),
+    onSuccess: () => { toast.success(t("quoteSent")); setQuoteRfq(null); invalidate(); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+  });
+  const accept = useMutation({
+    mutationFn: (v: { rfqId: string; quoteId: string }) => rfqApi.acceptQuote(v.rfqId, v.quoteId),
+    onSuccess: () => { toast.success(t("quoteAccepted")); invalidate(); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+  });
+  const close = useMutation({
+    mutationFn: (rfqId: string) => rfqApi.close(rfqId),
+    onSuccess: () => { toast.success(t("rfqClosed")); invalidate(); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+  });
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2"><FileText className="size-5" aria-hidden /> {t("newRfq")}</CardTitle></CardHeader>
+        <CardContent>
+          <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2"><Label htmlFor="rfq-subject">{t("rfqSubject")}</Label><Input id="rfq-subject" required value={subject} onChange={(e) => setSubject(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="rfq-desc">{t("rfqDescription")} <span className="text-muted-foreground">({tc("optional")})</span></Label><Input id="rfq-desc" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+            <div><Button type="submit" loading={create.isPending} disabled={create.isPending || !subject.trim()}>{create.isPending ? tc("loading") : t("newRfq")}</Button></div>
+          </form>
+        </CardContent>
+      </Card>
+
+      {q.isPending ? <ListSkeleton /> : q.isError ? <ErrorState onRetry={() => void q.refetch()} /> : !q.data?.length ? (
+        <EmptyState title={t("myRfq")} />
+      ) : (
+        <ul className="space-y-3">
+          {q.data.map((r) => (
+            <li key={r.id} className="rounded-xl border bg-card p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{r.subject}</span>
+                <StatusBadge status={r.status} />
+                <span className="ms-auto text-xs text-muted-foreground">{formatDateTime(r.createdAt, intlLocale(locale))}</span>
+              </div>
+              {r.description ? <p className="mt-1 text-sm text-muted-foreground">{r.description}</p> : null}
+              {(r.quotes ?? []).length > 0 ? (
+                <ul className="mt-3 space-y-2">
+                  {r.quotes!.map((quoteItem) => (
+                    <li key={quoteItem.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm">
+                      <span className="font-mono text-xs" dir="ltr">{truncateId(quoteItem.vendorId)}</span>
+                      <span className="font-semibold">{quoteItem.price}</span>
+                      {quoteItem.message ? <span className="text-muted-foreground">{quoteItem.message}</span> : null}
+                      <Button type="button" variant="outline" size="sm" className="ms-auto" loading={accept.isPending} onClick={() => accept.mutate({ rfqId: r.id, quoteId: quoteItem.id })}>{t("acceptQuote")}</Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button type="button" variant="secondary" size="sm" onClick={() => setQuoteRfq(r.id)}>{t("submitQuote")}</Button>
+                <Button type="button" variant="outline" size="sm" loading={close.isPending} onClick={() => close.mutate(r.id)}>{t("closeRfq")}</Button>
+                <Button asChild variant="ghost" size="sm"><Link href={`/${locale}/rfq/${r.id}`}>{tc("details")}</Link></Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Dialog open={quoteRfq !== null} onOpenChange={(v) => !v && setQuoteRfq(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{t("submitQuote")}</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2"><Label htmlFor="quote-vendor">{useTranslations("vendor")("vendorId")}</Label><Input id="quote-vendor" dir="ltr" value={vendorId} onChange={(e) => setVendorId(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="quote-price">{t("quotePrice")}</Label><Input id="quote-price" type="number" min="0" step="0.01" dir="ltr" value={price} onChange={(e) => setPrice(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="quote-msg">{tc("description")}</Label><Textarea id="quote-msg" value={message} onChange={(e) => setMessage(e.target.value)} rows={3} /></div>
+            <Button type="button" className="w-full" loading={quote.isPending} disabled={quote.isPending || !vendorId.trim() || !price} onClick={() => quote.mutate()}>{t("submitQuote")}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+export function useMessagesPaged(conversationId: string) {
+  return useInfiniteQuery({
+    queryKey: ["messages", conversationId, "paged"],
+    queryFn: () => messagingApi.listMessages(conversationId),
+    initialPageParam: 0,
+    getNextPageParam: () => undefined,
+  });
+}
