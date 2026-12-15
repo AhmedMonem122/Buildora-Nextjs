@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
 import { routing, AUTH_HINT_COOKIE } from "./src/i18n/routing";
 
@@ -32,7 +32,10 @@ export function proxy(request: NextRequest) {
       return NextResponse.redirect(url);
     }
   }
-  return intl(request);
+  const headers = new Headers(request.headers);
+  headers.set("x-buildora-pathname", pathname);
+  const modified = new NextRequest(request.nextUrl.href, { method: request.method, headers });
+  return intl(modified);
 }
 
 export const config = {
