@@ -1,7 +1,7 @@
 import { apiGet, apiPost, apiPatch, apiDelete } from "./client";
 import type {
   AppNotification, Conversation, Coupon, Message, Participant, PublicUser, Review,
-  RfqQuote, RfqRequest, Vendor,
+  RfqQuote, RfqRequest, Vendor, PaginatedMessages,
 } from "@/types/domain";
 
 export const messagingApi = {
@@ -12,7 +12,7 @@ export const messagingApi = {
   }) => apiPost<Conversation>("/conversations", { type: "DIRECT", ...input }),
   listConversations: () => apiGet<Conversation[]>("/conversations"),
   getConversation: (id: string) => apiGet<Conversation>(`/conversations/${id}`),
-  listMessages: (id: string) => apiGet<Message[]>(`/conversations/${id}/messages`),
+  listMessages: (id: string, cursor?: string) => apiGet<PaginatedMessages>(`/conversations/${id}/messages`, { cursor }),
   sendMessage: (id: string, body: string) => apiPost<Message>(`/conversations/${id}/messages`, { body }),
   markRead: (id: string) => apiPost<unknown>(`/conversations/${id}/read`, {}),
   participants: (id: string) => apiGet<Participant[]>(`/conversations/${id}/participants`),
