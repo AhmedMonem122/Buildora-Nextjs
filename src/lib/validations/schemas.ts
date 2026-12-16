@@ -27,6 +27,7 @@ export function forgotSchema(t: (k: string) => string) {
 export function resetSchema(t: (k: string) => string) {
   return z
     .object({
+      email: z.email(t("invalidEmail")),
       token: z.string().min(1, t("required")),
       newPassword: passwordSchema(t),
       confirm: z.string().min(1, t("required")),

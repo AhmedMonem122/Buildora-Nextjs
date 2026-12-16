@@ -7,12 +7,12 @@ import { useTranslations, useLocale } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Mail, Lock, User, CheckCircle2, AlertCircle, Loader2, Send, KeyRound, ShieldCheck } from "lucide-react";
+import { Mail, Lock, User, CheckCircle2, AlertCircle, Loader2, Send, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput, Field } from "@/components/ui/password-field";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card-badge";
-import { loginSchema, registerSchema, forgotSchema, resetSchema, type LoginInput, type RegisterInput } from "@/lib/validations/schemas";
+import { loginSchema, registerSchema, forgotSchema, resetSchema, emailSchema, type LoginInput, type RegisterInput } from "@/lib/validations/schemas";
 import { authApi } from "@/lib/api/auth";
 import { useAuth } from "@/providers/auth-provider";
 import { safeNextPath } from "@/lib/utils";
@@ -205,12 +205,12 @@ export function ResetPasswordForm() {
   const tokenFromUrl = params.get("token") ?? "";
   const [serverError, setServerError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  type Values = { token: string; newPassword: string; confirm: string };
-  const form = useForm<Values>({ resolver: zodResolver(resetSchema((k) => tc(k as never))), defaultValues: { token: tokenFromUrl, newPassword: "", confirm: "" } });
+  type Values = { email: string; token: string; newPassword: string; confirm: string };
+  const form = useForm<Values>({ resolver: zodResolver(resetSchema((k) => tc(k as never))), defaultValues: { email: "", token: tokenFromUrl, newPassword: "", confirm: "" } });
   const onSubmit = async (values: Values) => {
     setServerError(null);
     try {
-      await authApi.resetPassword(values.token, values.newPassword);
+      await authApi.resetPassword(values.email, values.token, values.newPassword);
       setDone(true);
       toast.success(t("resetSuccess"));
     } catch (e) {
@@ -228,12 +228,13 @@ export function ResetPasswordForm() {
       ) : (
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
           {serverError ? <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">{serverError}</p> : null}
-          <Field id="token" label="Token" error={form.formState.errors.token?.message}>
+          <Field id="email" label={tc("email")} error={form.formState.errors.email?.message}>
             <div className="relative">
-              <KeyRound className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-              <Input id="token" className="ps-9 font-mono text-xs" {...form.register("token")} />
+              <Mail className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input id="email" type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" className="ps-9" aria-invalid={Boolean(form.formState.errors.email) || undefined} {...form.register("email")} />
             </div>
           </Field>
+          <input type="hidden" {...form.register("token")} />
           <PasswordInput id="newPassword" label={t("newPassword")} error={form.formState.errors.newPassword?.message} autoComplete="new-password" {...form.register("newPassword")} />
           <PasswordInput id="confirm" label={t("confirmPassword")} error={form.formState.errors.confirm?.message} autoComplete="new-password" {...form.register("confirm")} />
           <Button type="submit" className="w-full" size="lg" loading={form.formState.isSubmitting} disabled={form.formState.isSubmitting}>
@@ -253,39 +254,47 @@ export function VerifyEmailClient() {
   const token = params.get("token") ?? "";
   const [state, setState] = useState<"idle" | "loading" | "ok" | "err">("idle");
   const [busy, setBusy] = useState(false);
-
-  const run = async () => {
-    if (!token) {
-      setState("err");
-      return;
-    }
-    setState("loading");
-    try {
-      await authApi.verifyEmail(token);
-      setState("ok");
-      toast.success(t("verifySuccess"));
-    } catch {
-      setState("err");
-    }
-  };
+  const [resendEmail, setResendEmail] = useState("");
+  const [resendError, setResendError] = useState<string | null>(null);
 
   // Auto-run once when token present.
-  const started = React.useRef(false);
   React.useEffect(() => {
-    if (token && !started.current) {
-      started.current = true;
-      void run();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+    if (!token) return;
+    let cancelled = false;
+    (async () => {
+      setState("loading");
+      try {
+        await authApi.verifyEmail(token);
+        if (!cancelled) {
+          setState("ok");
+          toast.success(t("verifySuccess"));
+        }
+      } catch {
+        if (!cancelled) setState("err");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [token, t]);
 
   const resend = async () => {
+    setResendError(null);
+    if (!resendEmail.trim()) {
+      setResendError(t("required"));
+      return;
+    }
+    try {
+      emailSchema.parse(resendEmail);
+    } catch {
+      setResendError(t("invalidEmail"));
+      return;
+    }
     setBusy(true);
     try {
-      await authApi.resendVerification("");
+      await authApi.resendVerification(resendEmail);
+      setResendError(null);
       toast.success(t("resendSent"));
-    } catch {
-      toast.success(t("resendSent"));
+    } catch (e) {
+      setResendError(e instanceof Error ? e.message : t("verifyFailed"));
     } finally {
       setBusy(false);
     }
@@ -309,7 +318,11 @@ export function VerifyEmailClient() {
           <>
             <AlertCircle className="size-10 text-destructive" aria-hidden />
             <p role="alert" className="text-sm">{t("verifyFailed")}</p>
-            <Button type="button" variant="outline" loading={busy} onClick={() => void resend()}>
+            {resendError ? <p role="alert" className="text-sm text-destructive">{resendError}</p> : null}
+            <Field id="resend-email" label={tc("email")} error={resendError || undefined}>
+              <Input id="resend-email" type="email" autoComplete="email" placeholder="you@example.com" value={resendEmail} onChange={(e) => setResendEmail(e.target.value)} />
+            </Field>
+            <Button type="button" variant="outline" loading={busy} disabled={busy || !resendEmail.trim()} onClick={() => void resend()}>
               <Lock className="size-4" aria-hidden /> {t("resend")}
             </Button>
             <Button asChild variant="ghost"><Link href={`/${locale}/login`}>{t("login")}</Link></Button>
