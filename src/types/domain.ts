@@ -9,6 +9,8 @@ export interface PublicUser {
   createdAt: string;
   phone?: unknown;
   avatarUrl?: unknown;
+  /** Platform permissions granted to this user. Optional: the backend does not currently include this field in /users/me. When present, the frontend uses it to gate management UI; when absent, management actions are hidden (fail-closed). */
+  permissions?: string[];
 }
 
 export interface Category {
@@ -219,6 +221,11 @@ export interface Message {
   body?: string | null;
   attachments?: unknown;
   createdAt: string;
+}
+
+export interface PaginatedMessages {
+  messages: Message[];
+  nextCursor: string | null;
 }
 
 export interface Participant {

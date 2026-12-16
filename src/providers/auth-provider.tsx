@@ -61,13 +61,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [queryClient]);
 
   const value: AuthContextValue = {
-    user: bootstrap.data ?? null,
-    isAuthenticated: Boolean(bootstrap.data),
+    user: bootstrap.data?.user ?? null,
+    isAuthenticated: Boolean(bootstrap.data?.user),
     isLoading: bootstrap.isPending,
     refetchUser: () => void bootstrap.refetch(),
     login: async (email, password) => {
       const res = await authApi.login(email, password);
-      queryClient.setQueryData(["auth", "bootstrap"], res.user);
+      queryClient.setQueryData(["auth", "bootstrap"], { user: res.user });
       bootstrap.refetch();
     },
     logout: async () => {

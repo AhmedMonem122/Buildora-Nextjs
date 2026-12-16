@@ -14,8 +14,8 @@ export const authApi = {
   verifyEmail: (token: string) => apiPost<{ verified: boolean }>("/auth/verify-email", { token }),
   resendVerification: (email: string) => apiPost<{ message: string }>("/auth/resend-verification", { email }),
   forgotPassword: (email: string) => apiPost<{ message: string }>("/auth/forgot-password", { email }),
-  resetPassword: (token: string, newPassword: string) =>
-    apiPost<{ message: string }>("/auth/reset-password", { token, newPassword }),
+  resetPassword: (email: string, token: string, newPassword: string) =>
+    apiPost<{ message: string }>("/auth/reset-password", { email, token, newPassword }),
   csrf: () => apiGet<{ csrfToken: string }>("/auth/csrf"),
   async logout(): Promise<void> {
     try {
@@ -34,10 +34,10 @@ export const authApi = {
 };
 
 export const usersApi = {
-  me: () => apiGet<PublicUser>("/users/me"),
+  me: () => apiGet<{ user: PublicUser }>("/users/me"),
   update: (input: { firstName: string; lastName: string; phone?: string | null; avatarUrl?: string | null }) =>
     apiPatch<PublicUser>("/users/me", input),
-  deactivate: () => apiDelete<unknown>("/users/me"),
+  deactivate: (currentPassword: string) => apiDelete<unknown>("/users/me", { currentPassword }),
   changePassword: (currentPassword: string, newPassword: string) =>
     apiPatch<unknown>("/users/me/password", { currentPassword, newPassword }),
 };

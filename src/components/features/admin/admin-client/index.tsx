@@ -12,6 +12,7 @@ import { adminApi, couponsApi } from "@/lib/api/social";
 import { ApiError } from "@/lib/api/errors";
 import { EmptyState, ErrorState, StatusBadge, TableSkeleton } from "@/components/shared/states";
 import { formatDateTime, formatMoney, intlLocale } from "@/lib/utils";
+import { usePermission, PLATFORM_ADMIN_MANAGE } from "@/hooks/use-permission";
 
 function isForbiddenError(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 403 || error.status === 401);
@@ -61,6 +62,7 @@ export function AdminUsers() {
   const locale = useLocale();
   const intl = intlLocale(locale);
   const queryClient = useQueryClient();
+  const canManage = usePermission(PLATFORM_ADMIN_MANAGE);
   const q = useQuery({ queryKey: ["admin", "users"], queryFn: () => adminApi.users(), retry: false });
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
   const suspend = useMutation({
@@ -82,7 +84,7 @@ export function AdminUsers() {
       <ReadOnlyBanner />
       <div className="overflow-hidden rounded-xl border bg-card">
         <Table>
-          <TableHeader><TableRow><TableHead>{tc("name")}</TableHead><TableHead>{tc("email")}</TableHead><TableHead>{tc("status")}</TableHead><TableHead>{tc("created")}</TableHead><TableHead>{tc("actions")}</TableHead></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>{tc("name")}</TableHead><TableHead>{tc("email")}</TableHead><TableHead>{tc("status")}</TableHead><TableHead>{tc("created")}</TableHead>{canManage ? <TableHead>{tc("actions")}</TableHead> : null}</TableRow></TableHeader>
           <TableBody>
             {q.data.map((u) => (
               <TableRow key={u.id}>
@@ -90,13 +92,15 @@ export function AdminUsers() {
                 <TableCell dir="ltr">{u.email}</TableCell>
                 <TableCell><StatusBadge status={u.status} /></TableCell>
                 <TableCell>{formatDateTime(u.createdAt, intl)}</TableCell>
-                <TableCell>
-                  {u.status === "SUSPENDED" ? (
-                    <Button type="button" variant="outline" size="sm" loading={reactivate.isPending} onClick={() => reactivate.mutate(u.id)}><CheckCircle2 className="size-4" aria-hidden /> {t("reactivate")}</Button>
-                  ) : (
-                    <Button type="button" variant="outline" size="sm" loading={suspend.isPending} onClick={() => suspend.mutate(u.id)}><Ban className="size-4" aria-hidden /> {t("suspend")}</Button>
-                  )}
-                </TableCell>
+                {canManage ? (
+                  <TableCell>
+                    {u.status === "SUSPENDED" ? (
+                      <Button type="button" variant="outline" size="sm" loading={reactivate.isPending} onClick={() => reactivate.mutate(u.id)}><CheckCircle2 className="size-4" aria-hidden /> {t("reactivate")}</Button>
+                    ) : (
+                      <Button type="button" variant="outline" size="sm" loading={suspend.isPending} onClick={() => suspend.mutate(u.id)}><Ban className="size-4" aria-hidden /> {t("suspend")}</Button>
+                    )}
+                  </TableCell>
+                ) : null}
               </TableRow>
             ))}
           </TableBody>
@@ -176,6 +180,7 @@ export function AdminCoupons() {
   const t = useTranslations("admin");
   const tc = useTranslations("common");
   const queryClient = useQueryClient();
+  const canManage = usePermission(PLATFORM_ADMIN_MANAGE);
   const q = useQuery({ queryKey: ["coupons"], queryFn: () => couponsApi.list(), retry: false });
   const [form, setForm] = React.useState({ code: "", discountType: "PERCENTAGE" as "PERCENTAGE" | "FIXED_AMOUNT", discountValue: "", maxRedemptions: "", perUserLimit: "" });
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: ["coupons"] });
@@ -199,31 +204,33 @@ export function AdminCoupons() {
   return (
     <div className="space-y-6">
       <ReadOnlyBanner />
-      <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><Ticket className="size-5" aria-hidden /> {t("newCoupon")}</CardTitle><CardDescription>platform.admin.manage</CardDescription></CardHeader>
-        <CardContent>
-          <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="grid gap-4 sm:grid-cols-3">
-            <div className="space-y-2"><Label htmlFor="c-code">{t("code")} *</Label><Input id="c-code" dir="ltr" required value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))} /></div>
-            <div className="space-y-2"><Label htmlFor="c-type">{t("discountType")}</Label>
-              <select id="c-type" value={form.discountType} onChange={(e) => setForm((f) => ({ ...f, discountType: e.target.value as never }))} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                <option value="PERCENTAGE">{t("percentage")}</option>
-                <option value="FIXED_AMOUNT">{t("fixed")}</option>
-              </select>
-            </div>
-            <div className="space-y-2"><Label htmlFor="c-value">{t("discountValue")} *</Label><Input id="c-value" type="number" min="0" step="0.01" dir="ltr" required value={form.discountValue} onChange={(e) => setForm((f) => ({ ...f, discountValue: e.target.value }))} /></div>
-            <div className="space-y-2"><Label htmlFor="c-max">{tc("optional")}: max</Label><Input id="c-max" type="number" min="1" dir="ltr" value={form.maxRedemptions} onChange={(e) => setForm((f) => ({ ...f, maxRedemptions: e.target.value }))} /></div>
-            <div className="space-y-2"><Label htmlFor="c-per">{tc("optional")}: /user</Label><Input id="c-per" type="number" min="1" dir="ltr" value={form.perUserLimit} onChange={(e) => setForm((f) => ({ ...f, perUserLimit: e.target.value }))} /></div>
-            <div className="flex items-end"><Button type="submit" loading={create.isPending} disabled={create.isPending || !form.code.trim() || !form.discountValue}>{t("newCoupon")}</Button></div>
-          </form>
-        </CardContent>
-      </Card>
+      {canManage ? (
+        <Card>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Ticket className="size-5" aria-hidden /> {t("newCoupon")}</CardTitle><CardDescription>platform.admin.manage</CardDescription></CardHeader>
+          <CardContent>
+            <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-2"><Label htmlFor="c-code">{t("code")} *</Label><Input id="c-code" dir="ltr" required value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))} /></div>
+              <div className="space-y-2"><Label htmlFor="c-type">{t("discountType")}</Label>
+                <select id="c-type" value={form.discountType} onChange={(e) => setForm((f) => ({ ...f, discountType: e.target.value as never }))} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                  <option value="PERCENTAGE">{t("percentage")}</option>
+                  <option value="FIXED_AMOUNT">{t("fixed")}</option>
+                </select>
+              </div>
+              <div className="space-y-2"><Label htmlFor="c-value">{t("discountValue")} *</Label><Input id="c-value" type="number" min="0" step="0.01" dir="ltr" required value={form.discountValue} onChange={(e) => setForm((f) => ({ ...f, discountValue: e.target.value }))} /></div>
+              <div className="space-y-2"><Label htmlFor="c-max">{tc("optional")}: max</Label><Input id="c-max" type="number" min="1" dir="ltr" value={form.maxRedemptions} onChange={(e) => setForm((f) => ({ ...f, maxRedemptions: e.target.value }))} /></div>
+              <div className="space-y-2"><Label htmlFor="c-per">{tc("optional")}: /user</Label><Input id="c-per" type="number" min="1" dir="ltr" value={form.perUserLimit} onChange={(e) => setForm((f) => ({ ...f, perUserLimit: e.target.value }))} /></div>
+              <div className="flex items-end"><Button type="submit" loading={create.isPending} disabled={create.isPending || !form.code.trim() || !form.discountValue}>{t("newCoupon")}</Button></div>
+            </form>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {q.isPending ? <TableSkeleton /> : q.isError ? <ErrorState onRetry={() => void q.refetch()} /> : !q.data?.length ? (
         <EmptyState title={t("coupons")} />
       ) : (
         <div className="overflow-hidden rounded-xl border bg-card">
           <Table>
-            <TableHeader><TableRow><TableHead>{t("code")}</TableHead><TableHead>{t("discountType")}</TableHead><TableHead>{t("discountValue")}</TableHead><TableHead>{tc("status")}</TableHead><TableHead>{tc("actions")}</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>{t("code")}</TableHead><TableHead>{t("discountType")}</TableHead><TableHead>{t("discountValue")}</TableHead><TableHead>{tc("status")}</TableHead>{canManage ? <TableHead>{tc("actions")}</TableHead> : null}</TableRow></TableHeader>
             <TableBody>
               {q.data.map((c) => (
                 <TableRow key={c.id}>
@@ -231,7 +238,9 @@ export function AdminCoupons() {
                   <TableCell>{c.discountType === "PERCENTAGE" ? t("percentage") : t("fixed")}</TableCell>
                   <TableCell>{c.discountType === "PERCENTAGE" ? `${c.discountValue}%` : formatMoney(c.discountValue, "USD", intlLocale("en"))}</TableCell>
                   <TableCell><StatusBadge status={c.status} /></TableCell>
-                  <TableCell><Button type="button" variant="outline" size="sm" loading={off.isPending} onClick={() => off.mutate(c.id)}>{t("deactivateCoupon")}</Button></TableCell>
+                  {canManage ? (
+                    <TableCell><Button type="button" variant="outline" size="sm" loading={off.isPending} onClick={() => off.mutate(c.id)}>{t("deactivateCoupon")}</Button></TableCell>
+                  ) : null}
                 </TableRow>
               ))}
             </TableBody>
