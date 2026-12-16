@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Inter, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { notFound } from "next/navigation";
 import { getMessages } from "next-intl/server";
 import { routing, isLocale, localeDir } from "@/i18n/routing";
@@ -7,9 +6,6 @@ import { AppProviders } from "@/providers/app-providers";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import "../globals.css";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans-latin", display: "swap" });
-const arabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600", "700"], variable: "--font-sans-arabic", display: "swap" });
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -57,20 +53,17 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const messages = await getMessages({ locale });
+  const dir = localeDir(locale);
   return (
-    <html lang={locale} dir={localeDir(locale)} suppressHydrationWarning className={`${inter.variable} ${arabic.variable} h-full`}>
-      <body className="min-h-full flex flex-col font-sans antialiased">
-        <AppProviders locale={locale} messages={messages}>
-          <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">
-            Skip to content
-          </a>
-          <SiteHeader />
-          <div id="main-content" className="flex-1">
-            {children}
-          </div>
-          <SiteFooter />
-        </AppProviders>
-      </body>
-    </html>
+    <AppProviders locale={locale} messages={messages}>
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">
+        Skip to content
+      </a>
+      <SiteHeader />
+      <div id="main-content" className={`flex-1 ${dir === "rtl" ? "rtl" : "ltr"}`}>
+        {children}
+      </div>
+      <SiteFooter />
+    </AppProviders>
   );
 }

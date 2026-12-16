@@ -1,8 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { ErrorView } from "@/components/features/errors/error-view";
 
-export default async function NotFoundPage({ params }: { params?: Promise<{ locale: string }> }) {
-  const locale = params ? (await params).locale : "en";
+export default async function NotFoundPage({ params }: { params: Promise<{ locale: string }> }) {
+  const locale = (await params).locale;
   const safe = locale === "ar" ? "ar" : "en";
   const t = await getTranslations({ locale: safe, namespace: "states" });
   return (
