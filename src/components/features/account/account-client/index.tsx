@@ -18,6 +18,7 @@ import { changePasswordSchema } from "@/lib/validations/schemas";
 import { FormSkeleton, ErrorState, StatusBadge } from "@/components/shared/states";
 import { formatDate, intlLocale } from "@/lib/utils";
 import { reviewsApi } from "@/lib/api/social";
+import * as z from "zod";
 
 export function AccountClient() {
   const t = useTranslations("account");
@@ -30,6 +31,7 @@ export function AccountClient() {
   const { logout, logoutAll, refetchUser } = useAuth();
   const tsocial = useTranslations("social");
   const [confirmDeactivate, setConfirmDeactivate] = React.useState(false);
+  const [deactivatePassword, setDeactivatePassword] = React.useState("");
 
   const me = useQuery({ queryKey: ["me"], queryFn: () => usersApi.me() });
   const reviews = useQuery({ queryKey: ["reviews", "mine"], queryFn: () => reviewsApi.mine(), retry: false });
@@ -38,12 +40,12 @@ export function AccountClient() {
     defaultValues: { firstName: "", lastName: "", phone: "", avatarUrl: "" },
   });
   React.useEffect(() => {
-    if (me.data) {
+    if (me.data?.user) {
       profileForm.reset({
-        firstName: me.data.firstName,
-        lastName: me.data.lastName,
-        phone: typeof me.data.phone === "string" ? me.data.phone : "",
-        avatarUrl: typeof me.data.avatarUrl === "string" ? me.data.avatarUrl : "",
+        firstName: me.data.user.firstName,
+        lastName: me.data.user.lastName,
+        phone: typeof me.data.user.phone === "string" ? me.data.user.phone : "",
+        avatarUrl: typeof me.data.user.avatarUrl === "string" ? me.data.user.avatarUrl : "",
       });
     }
   }, [me.data, profileForm]);
@@ -70,15 +72,30 @@ export function AccountClient() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
   });
 
+  const deactivateSchema = z.object({ currentPassword: z.string().min(1, tc("required")) });
+
   const deactivate = useMutation({
-    mutationFn: () => usersApi.deactivate(),
+    mutationFn: (currentPassword: string) => usersApi.deactivate(currentPassword),
     onSuccess: async () => {
       toast.success(t("deactivated"));
+      setConfirmDeactivate(false);
+      setDeactivatePassword("");
       await logout();
       router.push(`/${locale}/login`);
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
   });
+
+  const requestDeactivate = async () => {
+    try {
+      deactivateSchema.parse({ currentPassword: deactivatePassword });
+      await deactivate.mutateAsync(deactivatePassword);
+    } catch (e) {
+      if (e instanceof z.ZodError) {
+        toast.error(e.issues[0]?.message ?? tc("required"));
+      }
+    }
+  };
 
   if (me.isPending)
     return (
@@ -93,7 +110,7 @@ export function AccountClient() {
       </div>
     );
 
-  const user = me.data;
+  const user = me.data?.user;
   return (
     <div className="space-y-6">
       <Card>
@@ -197,9 +214,18 @@ export function AccountClient() {
             <DialogTitle>{t("deactivate")}</DialogTitle>
             <DialogDescription>{t("deactivateConfirm")}</DialogDescription>
           </DialogHeader>
+          <Field id="deactivate-password" label={t("currentPassword")}>
+            <PasswordInput
+              id="deactivate-password"
+              value={deactivatePassword}
+              onChange={(e) => setDeactivatePassword(e.target.value)}
+              autoComplete="current-password"
+              disabled={deactivate.isPending}
+            />
+          </Field>
           <div className="flex justify-end gap-2">
-            <DialogClose asChild><Button variant="outline">{tc("cancel")}</Button></DialogClose>
-            <Button variant="destructive" loading={deactivate.isPending} disabled={deactivate.isPending} onClick={() => deactivate.mutate()}>
+            <DialogClose asChild><Button variant="outline" onClick={() => { setDeactivatePassword(""); }}>{tc("cancel")}</Button></DialogClose>
+            <Button variant="destructive" loading={deactivate.isPending} disabled={deactivate.isPending || !deactivatePassword.trim()} onClick={requestDeactivate}>
               {t("deactivate")}
             </Button>
           </div>

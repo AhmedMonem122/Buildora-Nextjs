@@ -120,10 +120,10 @@ export function ConversationDetail({ id }: { id: string }) {
         <p className="text-xs text-muted-foreground">{participants.data.length} participants · {participants.data.map((p) => truncateId(String(p.userId ?? ""))).join(", ")}</p>
       ) : null}
       <div className="space-y-3" aria-live="polite">
-        {(messages.data ?? []).length === 0 ? (
+        {(messages.data?.messages ?? []).length === 0 ? (
           <EmptyState title={t("noConversations")} />
         ) : (
-          (messages.data ?? []).map((m) => {
+          (messages.data?.messages ?? []).map((m) => {
             const mine = user?.id === m.senderUserId;
             return (
               <div key={m.id} className={mine ? "flex justify-end" : "flex justify-start"}>
@@ -282,11 +282,85 @@ export function RfqClient() {
   );
 }
 
+export function RfqDetailClient({ id }: { id: string }) {
+  const t = useTranslations("social");
+  const tc = useTranslations("common");
+  const locale = useLocale();
+
+  const q = useQuery({
+    queryKey: ["rfq", id],
+    queryFn: () => rfqApi.get(id),
+    retry: false,
+  });
+
+  if (q.isPending) return <ListSkeleton rows={3} />;
+  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (!q.data) return <EmptyState title={t("myRfq")} sub={t("noNotifications")} />;
+
+  const rfq = q.data as unknown as { id: string; subject: string; description?: string | null; status?: string; requesterId?: string; quotes?: Array<{ id: string; vendorId: string; price: string; message?: string | null; status?: string; createdAt?: string }>; createdAt: string; updatedAt?: string };
+
+      const quotes = rfq.quotes ?? [];
+
+      return (
+        <div className="space-y-6">
+          <Button asChild variant="ghost" size="sm"><Link href={`/${locale}/rfq`}>← {t("myRfq")}</Link></Button>
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-xl">{rfq.subject}</CardTitle>
+                <StatusBadge status={rfq.status ?? "OPEN"} />
+              </div>
+              <p className="text-muted-foreground text-sm">{rfq.description ?? tc("optional")}</p>
+              <div className="flex flex-wrap items-center gap-4 pt-4 border-t">
+                <span className="text-sm text-muted-foreground">{t("rfqCreated")}</span>
+                <span className="text-sm font-medium">{formatDateTime(rfq.createdAt, intlLocale(locale))}</span>
+                <span className="text-sm text-muted-foreground">{rfq.requesterId ? truncateId(rfq.requesterId) : "—"}</span>
+              </div>
+            </CardHeader>
+          </Card>
+
+          {quotes.length > 0 ? (
+            <Card>
+              <CardHeader><CardTitle>{quotes.length} quote{(quotes.length === 1 ? "" : "s")}</CardTitle></CardHeader>
+              <CardContent>
+                <ul className="space-y-3">
+                  {quotes.map((quote) => (
+                    <li key={quote.id} className="rounded-lg border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div>
+                        <span className="font-medium text-muted-foreground">Vendor</span>
+                        <p className="font-mono text-sm dir-ltr">{truncateId(quote.vendorId)}</p>
+                      </div>
+                      <div className="text-right sm:text-left">
+                        <span className="text-sm text-muted-foreground">Price</span>
+                        <p className="font-semibold">{quote.price}</p>
+                      </div>
+                      {quote.status && (
+                        <div>
+                          <span className="text-xs text-muted-foreground">Status</span>
+                          <StatusBadge status={quote.status} />
+                        </div>
+                      )}
+                      {quote.message && (
+                        <p className="text-sm text-muted-foreground mt-2 sm:mt-0">{quote.message}</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ) : (
+            <EmptyState title={t("myRfq")} sub="No quotes yet." />
+          )}
+        </div>
+      );
+}
+
 export function useMessagesPaged(conversationId: string) {
   return useInfiniteQuery({
     queryKey: ["messages", conversationId, "paged"],
-    queryFn: () => messagingApi.listMessages(conversationId),
-    initialPageParam: 0,
-    getNextPageParam: () => undefined,
+    queryFn: async ({ pageParam }: { pageParam: string | undefined }) =>
+      messagingApi.listMessages(conversationId, pageParam),
+    initialPageParam: undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
 }
