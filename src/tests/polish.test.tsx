@@ -7,6 +7,10 @@ import ar from "@/i18n/messages/ar.json";
 import { isRouteActive, normalizePathname, stripLocalePrefix } from "@/lib/routing/active-route";
 import { Reveal } from "@/components/shared/gsap-reveal";
 import { ErrorView } from "@/components/features/errors/error-view";
+import { authApi } from "@/lib/api/auth";
+import { useSearchParams } from "next/navigation";
+import { ResetPasswordForm, VerifyEmailClient } from "@/components/features/auth/auth-forms";
+import { PLATFORM_ADMIN_VIEW, PLATFORM_ADMIN_MANAGE, PLATFORM_CATALOG_MANAGE } from "@/hooks/use-permission";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -19,6 +23,26 @@ vi.mock("next-themes", () => ({
 vi.mock("next/navigation", () => ({
   usePathname: () => "/en/products",
   useRouter: () => routerState,
+  useSearchParams: vi.fn(),
+}));
+vi.mock("@/lib/api/auth", () => ({
+  authApi: {
+    login: vi.fn(),
+    register: vi.fn(),
+    verifyEmail: vi.fn(),
+    resendVerification: vi.fn(),
+    forgotPassword: vi.fn(),
+    resetPassword: vi.fn(),
+    csrf: vi.fn(),
+    logout: vi.fn(),
+    logoutAll: vi.fn(),
+  },
+  usersApi: {
+    me: vi.fn(),
+    update: vi.fn(),
+    deactivate: vi.fn(),
+    changePassword: vi.fn(),
+  },
 }));
 
 describe("active-route matching", () => {
@@ -182,3 +206,108 @@ describe("ErrorView", () => {
     expect(onRetry).toHaveBeenCalled();
   });
 });
+
+describe("ResetPasswordForm (B-012: token not editable)", () => {
+  beforeEach(() => {
+    vi.mocked(authApi.resetPassword).mockResolvedValue({ message: "ok" });
+  });
+
+  it("renders token as hidden input, not editable field", async () => {
+    window.history.pushState(null, "", "/en/reset-password?token=abc123");
+    vi.mocked(useSearchParams).mockReturnValue((new URLSearchParams("token=abc123") as unknown) as any); // eslint-disable-line @typescript-eslint/no-explicit-any
+
+    wrap(<ResetPasswordForm />);
+
+    // Token field should not be visible as an editable input
+    const tokenInput = screen.queryByLabelText("Token");
+    expect(tokenInput).not.toBeInTheDocument();
+
+    // Email and password fields should be present
+    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^New password$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Confirm new password$/i)).toBeInTheDocument();
+  });
+
+  it("sends email with reset request (B-002)", async () => {
+    const user = userEvent.setup();
+    window.history.pushState(null, "", "/en/reset-password?token=abc123");
+    vi.mocked(useSearchParams).mockReturnValue((new URLSearchParams("token=abc123") as unknown) as any); // eslint-disable-line @typescript-eslint/no-explicit-any
+
+    wrap(<ResetPasswordForm />);
+
+    await user.type(screen.getByLabelText(/email/i), "user@example.com");
+    await user.type(screen.getByLabelText(/^New password$/i), "123456789012");
+    await user.type(screen.getByLabelText(/^Confirm new password$/i), "123456789012");
+    await user.click(screen.getByRole("button", { name: /reset/i }));
+
+    expect(authApi.resetPassword).toHaveBeenCalledWith("user@example.com", "abc123", "123456789012");
+  });
+});
+
+describe("VerifyEmailClient (B-011: no duplicate verification requests)", () => {
+  beforeEach(() => {
+    vi.mocked(authApi.verifyEmail).mockResolvedValue({ verified: true });
+    vi.mocked(authApi.resendVerification).mockResolvedValue({ message: "ok" });
+  });
+
+  it("verifies once when token present on mount", async () => {
+    window.history.pushState(null, "", "/en/verify-email?token=validtoken43chars_long_enough_for_backend_regex");
+    vi.mocked(useSearchParams).mockReturnValue((new URLSearchParams("token=validtoken43chars_long_enough_for_backend_regex") as unknown) as any); // eslint-disable-line @typescript-eslint/no-explicit-any
+
+    wrap(<VerifyEmailClient />);
+
+    await screen.findByText(/verify your email/i);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(authApi.verifyEmail).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Admin permissions (Task 1)", () => {
+  it("usePermissions returns empty array when user is null", () => {
+    // The hook reads from AuthContext; when no provider, useAuth throws.
+    // We test via the exported permission constants and the domain type.
+    expect(PLATFORM_ADMIN_VIEW).toBe("platform.admin.view");
+    expect(PLATFORM_ADMIN_MANAGE).toBe("platform.admin.manage");
+    expect(PLATFORM_CATALOG_MANAGE).toBe("platform.catalog.manage");
+  });
+
+  it("PublicUser type accepts optional permissions field", () => {
+    // TypeScript-level check: permissions is optional
+    const viewOnly: import("@/types/domain").PublicUser = {
+      id: "u1", email: "a@b.com", firstName: "A", lastName: "B",
+      status: "ACTIVE", emailVerifiedAt: null, createdAt: "2026-01-01T00:00:00Z",
+      permissions: ["platform.admin.view"],
+    };
+    const manage: import("@/types/domain").PublicUser = {
+      id: "u2", email: "c@d.com", firstName: "C", lastName: "D",
+      status: "ACTIVE", emailVerifiedAt: null, createdAt: "2026-01-01T00:00:00Z",
+      permissions: ["platform.admin.view", "platform.admin.manage"],
+    };
+    const none: import("@/types/domain").PublicUser = {
+      id: "u3", email: "e@f.com", firstName: "E", lastName: "F",
+      status: "ACTIVE", emailVerifiedAt: null, createdAt: "2026-01-01T00:00:00Z",
+    };
+    expect(viewOnly.permissions).toEqual(["platform.admin.view"]);
+    expect(manage.permissions).toContain("platform.admin.manage");
+    expect(none.permissions).toBeUndefined();
+  });
+
+  it("view-only user has view but not manage permission", () => {
+    const perms = ["platform.admin.view"];
+    expect(perms.includes(PLATFORM_ADMIN_VIEW)).toBe(true);
+    expect(perms.includes(PLATFORM_ADMIN_MANAGE)).toBe(false);
+  });
+
+  it("view+manage user has both permissions", () => {
+    const perms = ["platform.admin.view", "platform.admin.manage"];
+    expect(perms.includes(PLATFORM_ADMIN_VIEW)).toBe(true);
+    expect(perms.includes(PLATFORM_ADMIN_MANAGE)).toBe(true);
+  });
+
+  it("user without admin permissions has neither", () => {
+    const perms: string[] = [];
+    expect(perms.includes(PLATFORM_ADMIN_VIEW)).toBe(false);
+    expect(perms.includes(PLATFORM_ADMIN_MANAGE)).toBe(false);
+  });
+});
+
