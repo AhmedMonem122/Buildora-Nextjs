@@ -21,8 +21,8 @@ export default async function ProductsPage({
   const t = await getTranslations({ locale, namespace: "catalog" });
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <PageHeader title={t("title")} sub={t("noProductsSub")} />
-      <ProductBrowser searchQuery={sp.q ?? ""} initialCategory={sp.category ?? ""} />
+      <PageHeader title={t("title")} sub={t("noProductsPublicSub")} />
+      <ProductBrowser key={`${sp.q ?? ""}|${sp.category ?? ""}`} searchQuery={sp.q ?? ""} initialCategory={sp.category ?? ""} />
     </div>
   );
 }

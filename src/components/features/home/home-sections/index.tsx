@@ -124,12 +124,21 @@ export function HomeProducts() {
   const locale = useLocale();
   const { isAuthenticated } = useAuth();
   const q = useQuery({
-    queryKey: ["products", "home"],
-    queryFn: () => catalogApi.listProducts(),
-    enabled: isAuthenticated,
+    queryKey: ["products", "public"],
+    queryFn: () => catalogApi.publicProducts(),
     retry: false,
+    staleTime: 30_000,
   });
-  const items = (q.data ?? []).slice(0, 6);
+  const items = (q.data ?? []).slice(0, 6).map((p) => ({
+    ...p,
+    offers: p.offers.map((o) => ({
+      ...o,
+      price: String(o.price),
+      status: "ACTIVE" as const,
+      createdAt: p.createdAt,
+      updatedAt: p.updatedAt,
+    })),
+  }));
   return (
     <section className="border-y bg-muted/30">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
@@ -142,20 +151,20 @@ export function HomeProducts() {
             <Link href={`/${locale}/products`}>{t("ctaPrimary")} <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden /></Link>
           </Button>
         </div>
-        {!isAuthenticated ? (
-          <EmptyState
-            title={tcatalog("noProducts")}
-            sub={tcatalog("noProductsSub")}
-            action={<Button asChild><Link href={`/${locale}/login`}>{tnav("login")}</Link></Button>}
-          />
-        ) : q.isPending ? (
+        {q.isPending ? (
           <GridSkeleton count={3} />
         ) : q.isError || items.length === 0 ? (
-          <EmptyState title={tcatalog("noProducts")} sub={tcatalog("noProductsSub")} />
+          <EmptyState
+            title={tcatalog("noProducts")}
+            sub={tcatalog("noProductsPublicSub")}
+            action={!isAuthenticated ? <Button asChild><Link href={`/${locale}/login`}>{tnav("login")}</Link></Button> : undefined}
+          />
         ) : (
           <Reveal scroll stagger="[data-reveal-card]" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((p) => (
-              <div key={p.id} data-reveal-card><ProductCard product={p} /></div>
+              <div key={p.id} data-reveal-card className="flex flex-col">
+                <ProductCard product={p} />
+              </div>
             ))}
           </Reveal>
         )}

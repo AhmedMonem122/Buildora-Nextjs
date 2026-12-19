@@ -56,6 +56,30 @@ export interface Product {
   updatedAt: string;
 }
 
+export interface PublicOffer {
+  id: string;
+  vendorId: string;
+  vendorName: string;
+  vendorSlug: string;
+  variantId: string;
+  price: number;
+  currency: string;
+  inStock: boolean;
+  availableQuantity: number;
+}
+
+export interface PublicProduct {
+  id: string;
+  name: string;
+  primaryCategoryId: string;
+  additionalCategoryIds: string[];
+  status: "PUBLISHED";
+  offers: PublicOffer[];
+  variants: { id: string; isDefault: boolean }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface VariantValue {
   attributeId?: string;
   attributeOptionId?: string;

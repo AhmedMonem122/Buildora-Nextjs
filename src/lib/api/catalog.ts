@@ -1,10 +1,13 @@
 import { apiGet, apiPost, apiPatch, apiPut } from "./client";
 import type {
-  Category, CategoryTreeNode, Product, PublicCategoryNode, Variant, Attribute,
+  Category, CategoryTreeNode, Product, PublicCategoryNode, PublicProduct, Variant, Attribute,
 } from "@/types/domain";
 
 export const catalogApi = {
   publicCategories: () => apiGet<PublicCategoryNode[]>("/catalog/categories"),
+  /** Public marketplace catalog: published products with active offers from active vendors. */
+  publicProducts: () => apiGet<PublicProduct[]>("/marketplace/products"),
+  publicProduct: (id: string) => apiGet<PublicProduct>(`/marketplace/products/${id}`),
   listProducts: () => apiGet<Product[]>("/catalog/products"),
   getProduct: (id: string) => apiGet<Product>(`/catalog/products/${id}`),
   createProduct: (input: { name: string; primaryCategoryId: string; additionalCategoryIds?: string[] }) =>

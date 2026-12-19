@@ -6,12 +6,13 @@ import { ShoppingCart, ArrowRight, Package } from "lucide-react";
 import { Card } from "@/components/ui/card-badge";
 import { Button } from "@/components/ui/button";
 import { formatMoney, intlLocale } from "@/lib/utils";
-import type { Product, Variant, VendorListing } from "@/types/domain";
+import type { Product, VendorListing } from "@/types/domain";
 
 export interface ProductWithOffers extends Product {
   image?: string;
   offers?: VendorListing[];
-  variants?: Variant[];
+  /** Public catalog only exposes the variant id and default flag. */
+  variants?: { id: string; isDefault: boolean }[];
 }
 
 const FALLBACK_IMAGES = [
