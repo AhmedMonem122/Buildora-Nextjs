@@ -9,9 +9,22 @@ export interface PublicUser {
   createdAt: string;
   phone?: unknown;
   avatarUrl?: unknown;
-  /** Platform permissions granted to this user. Optional: the backend does not currently include this field in /users/me. When present, the frontend uses it to gate management UI; when absent, management actions are hidden (fail-closed). */
+  /** Platform permission keys granted to the user. Empty array when none. */
   permissions?: string[];
+  /** Platform role keys assigned to the user. Empty array when none. */
+  platformRoles?: string[];
 }
+
+export const PLATFORM_ADMIN_VIEW = "platform.admin.view";
+export const PLATFORM_ADMIN_MANAGE = "platform.admin.manage";
+export const PLATFORM_CATALOG_MANAGE = "platform.catalog.manage";
+export const PLATFORM_USERS_MANAGE = "platform.users.manage";
+export const PLATFORM_VENDORS_MANAGE = "platform.vendors.manage";
+export const PLATFORM_ORDERS_MANAGE = "platform.orders.manage";
+export const PLATFORM_PAYMENTS_MANAGE = "platform.payments.manage";
+export const PLATFORM_COUPONS_MANAGE = "platform.coupons.manage";
+export const PLATFORM_SECURITY_MANAGE = "platform.security.manage";
+export const SUPER_ADMIN_ROLE = "SUPER_ADMIN";
 
 export interface Category {
   id: string;

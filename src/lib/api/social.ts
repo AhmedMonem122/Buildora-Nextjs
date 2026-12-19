@@ -75,8 +75,5 @@ export const storageApi = {
     return res.data?.data;
   },
   signedUrl: (path: string) => apiGet<{ url: string }>("/storage/signed-url", { path }),
-  remove: (path: string) => {
-    void path;
-    return apiDelete<unknown>("/storage");
-  },
+  remove: (path: string) => apiDelete<unknown>("/storage", { path }),
 };

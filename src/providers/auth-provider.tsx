@@ -1,12 +1,13 @@
 "use client";
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { usersApi, authApi } from "@/lib/api/auth";
 import { tokenStore, SESSION_EXPIRED_EVENT } from "@/lib/auth/token-store";
 import { clearSessionSideEffects, refreshSession } from "@/lib/api/client";
 import type { PublicUser } from "@/types/domain";
+import { SUPER_ADMIN_ROLE } from "@/types/domain";
 
 interface AuthContextValue {
   user: PublicUser | null;
@@ -29,6 +30,7 @@ export function useAuth(): AuthContextValue {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const router = useRouter();
+  const pathname = usePathname();
   const [version, setVersion] = React.useState(0);
   void version;
 
@@ -51,6 +53,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     staleTime: 60_000,
   });
 
+  // Role-aware redirect after login / session restoration.
+  React.useEffect(() => {
+    const user = bootstrap.data?.user ?? null;
+    if (!user || bootstrap.isPending) return;
+
+    const roles = user.platformRoles ?? [];
+    const isSuperAdmin = roles.includes(SUPER_ADMIN_ROLE);
+
+    // Only redirect when on a login/register page, not when already on a dashboard.
+    const isAuthPage = pathname.includes("/login") || pathname.includes("/register");
+
+    if (isSuperAdmin && isAuthPage) {
+      router.replace("/admin/dashboard");
+      return;
+    }
+  }, [bootstrap.data, bootstrap.isPending, pathname, router]);
+
   React.useEffect(() => {
     const onExpired = () => {
       queryClient.setQueryData(["auth", "bootstrap"], null);
@@ -68,7 +87,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     login: async (email, password) => {
       const res = await authApi.login(email, password);
       queryClient.setQueryData(["auth", "bootstrap"], { user: res.user });
-      bootstrap.refetch();
+      await bootstrap.refetch();
+
+      const user = res.user;
+      const roles = user.platformRoles ?? [];
+      const locale = pathname.split("/")[1] ?? "en";
+      if (roles.includes(SUPER_ADMIN_ROLE)) {
+        router.replace(`/${locale}/admin/dashboard`);
+      } else {
+        router.replace(`/${locale}`);
+      }
     },
     logout: async () => {
       await authApi.logout();

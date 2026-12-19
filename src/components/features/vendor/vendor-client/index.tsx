@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { PackagePlus, Truck, Warehouse, ListOrdered, Users, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { vendorsApi } from "@/lib/api/commerce";
@@ -39,7 +40,7 @@ export function CreateVendorForm() {
           <div className="space-y-2"><Label htmlFor="v-desc">{tc("description")}</Label><Input id="v-desc" value={form.description} onChange={set("description")} /></div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2"><Label htmlFor="v-email">{t("contactEmail")}</Label><Input id="v-email" type="email" dir="ltr" value={form.contactEmail} onChange={set("contactEmail")} /></div>
-            <div className="space-y-2"><Label htmlFor="v-phone">{t("phone")}</Label><Input id="v-phone" type="tel" dir="ltr" value={form.phone} onChange={set("phone")} /></div>
+            <div className="space-y-2"><Label htmlFor="v-phone">{t("phone")}</Label><PhoneInput id="v-phone" value={form.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} /></div>
           </div>
           <Button type="submit" size="lg" loading={create.isPending} disabled={create.isPending || !form.name.trim()}>
             <PackagePlus className="size-4" aria-hidden /> {create.isPending ? tc("loading") : t("create")}

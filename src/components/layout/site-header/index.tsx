@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LocaleSwitcher, ThemeToggle } from "@/components/layout/header-controls";
 import { useAuth } from "@/providers/auth-provider";
+import { usePermission } from "@/hooks/use-permission";
+import { PLATFORM_ADMIN_VIEW } from "@/types/domain";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
 } from "@/components/ui/dropdown";
@@ -23,6 +25,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isAuthenticated, logout } = useAuth();
+  const canViewAdmin = usePermission(PLATFORM_ADMIN_VIEW);
   const [open, setOpen] = React.useState(false);
   const [q, setQ] = React.useState("");
 
@@ -130,7 +133,9 @@ export function SiteHeader() {
                   <DropdownMenuItem className={cn(isRouteActive(pathname, `/${locale}/orders`) && "bg-accent font-semibold")} aria-current={isRouteActive(pathname, `/${locale}/orders`) ? "page" : undefined} onSelect={() => router.push(`/${locale}/orders`)}>{t("orders")}</DropdownMenuItem>
                   <DropdownMenuItem className={cn(isRouteActive(pathname, `/${locale}/messages`) && "bg-accent font-semibold")} aria-current={isRouteActive(pathname, `/${locale}/messages`) ? "page" : undefined} onSelect={() => router.push(`/${locale}/messages`)}>{t("messages")}</DropdownMenuItem>
                   <DropdownMenuItem className={cn(isRouteActive(pathname, `/${locale}/vendor/create`) && "bg-accent font-semibold")} aria-current={isRouteActive(pathname, `/${locale}/vendor/create`) ? "page" : undefined} onSelect={() => router.push(`/${locale}/vendor/create`)}>{t("becomeVendor")}</DropdownMenuItem>
-                  <DropdownMenuItem className={cn(isRouteActive(pathname, `/${locale}/admin/dashboard`) && "bg-accent font-semibold")} aria-current={isRouteActive(pathname, `/${locale}/admin/dashboard`) ? "page" : undefined} onSelect={() => router.push(`/${locale}/admin/dashboard`)}>{t("admin")}</DropdownMenuItem>
+                  {canViewAdmin && (
+                    <DropdownMenuItem className={cn(isRouteActive(pathname, `/${locale}/admin/dashboard`) && "bg-accent font-semibold")} aria-current={isRouteActive(pathname, `/${locale}/admin/dashboard`) ? "page" : undefined} onSelect={() => router.push(`/${locale}/admin/dashboard`)}>{t("admin")}</DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={() => void onLogout()}>
                     <LogOut className="me-2 size-4" aria-hidden />{t("logout")}

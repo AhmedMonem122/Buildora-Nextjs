@@ -45,3 +45,9 @@ export function changePasswordSchema(t: (k: string) => string) {
 }
 export type LoginInput = z.infer<ReturnType<typeof loginSchema>>;
 export type RegisterInput = z.infer<ReturnType<typeof registerSchema>>;
+
+export const phoneSchema = (t: (k: string) => string) =>
+  z.string().optional().refine(
+    (v) => !v || v.trim() === "" || /^\+[1-9]\d{1,14}$/.test(v),
+    t("invalidPhone"),
+  );

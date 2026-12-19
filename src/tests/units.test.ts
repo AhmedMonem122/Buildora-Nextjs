@@ -1,8 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { formatMoney, formatDate, safeNextPath } from "@/lib/utils";
 import { loginSchema, registerSchema, resetSchema } from "@/lib/validations/schemas";
 import { ApiError } from "@/lib/api/errors";
 import { tokenStore } from "@/lib/auth/token-store";
+import axios from "axios";
+import { API_BASE_URL } from "@/lib/env";
+import { refreshSession, clearSessionSideEffects } from "@/lib/api/client";
 
 const t = (k: string) => k;
 
@@ -16,8 +19,22 @@ vi.mock("axios", () => ({
       put: vi.fn(),
       delete: vi.fn(),
     })),
+    post: vi.fn(),
+    get: vi.fn(),
   },
 }));
+
+const mockPost = vi.mocked(axios.post);
+
+beforeEach(() => {
+  tokenStore.clear();
+  vi.clearAllMocks();
+});
+
+afterEach(() => {
+  tokenStore.clear();
+  vi.restoreAllMocks();
+});
 
 describe("formatting", () => {
   it("formats money with currency", () => {
@@ -141,5 +158,71 @@ describe("API contract (B-005 messages pagination)", () => {
     expect(allMessages).toHaveLength(2);
     expect(allMessages.map((m) => m.id)).toEqual(["m1", "m2"]);
     expect(page2.nextCursor).toBeNull();
+  });
+});
+
+describe("refreshSession (single-flight + rotation)", () => {
+  const refreshUrl = `${API_BASE_URL.replace(/\/$/, "")}/auth/refresh`;
+
+  it("rotates tokens on successful refresh", async () => {
+    mockPost.mockResolvedValueOnce({
+      data: { data: { accessToken: "new-access", csrfToken: "new-csrf", refreshToken: "new-refresh", expiresIn: 900 } },
+    });
+
+    tokenStore.setSession("old-access", "old-csrf", "old-refresh", 900);
+
+    const token = await refreshSession();
+
+    expect(token).toBe("new-access");
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledWith(
+      refreshUrl,
+      { refreshToken: "old-refresh" },
+      expect.objectContaining({ withCredentials: true, timeout: 15_000 }),
+    );
+    expect(tokenStore.accessToken).toBe("new-access");
+    expect(tokenStore.csrfToken).toBe("new-csrf");
+    expect(tokenStore.get().refreshToken).toBe("new-refresh");
+  });
+
+  it("concurrent calls share a single refresh (single-flight)", async () => {
+    mockPost.mockResolvedValue({
+      data: { data: { accessToken: "shared-access", csrfToken: "shared-csrf", refreshToken: "shared-refresh", expiresIn: 900 } },
+    });
+
+    const [a, b] = await Promise.all([refreshSession(), refreshSession()]);
+
+    expect(a).toBe("shared-access");
+    expect(b).toBe("shared-access");
+    expect(mockPost).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws when refresh fails (session cleared by response interceptor)", async () => {
+    mockPost.mockRejectedValueOnce(new Error("refresh failed"));
+
+    tokenStore.setSession("access", "csrf", "refresh", 900);
+
+    await expect(refreshSession()).rejects.toThrow("refresh failed");
+    // refreshSession itself does not clear; the response interceptor calls clearSessionSideEffects
+    expect(tokenStore.accessToken).toBe("access");
+  });
+
+  it("clears session via clearSessionSideEffects", () => {
+    tokenStore.setSession("access", "csrf", "refresh", 900);
+    clearSessionSideEffects();
+    expect(tokenStore.accessToken).toBeNull();
+    expect(tokenStore.csrfToken).toBeNull();
+    expect(tokenStore.get().refreshToken).toBeNull();
+  });
+
+  it("returns empty body when no refresh token is stored", async () => {
+    mockPost.mockResolvedValueOnce({
+      data: { data: { accessToken: "fresh-access", csrfToken: "fresh-csrf", expiresIn: 900 } },
+    });
+
+    const token = await refreshSession();
+
+    expect(token).toBe("fresh-access");
+    expect(mockPost).toHaveBeenCalledWith(refreshUrl, {}, expect.anything());
   });
 });

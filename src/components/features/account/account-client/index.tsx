@@ -4,11 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations, useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ShieldCheck, ShieldAlert, LogOut, Trash2, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { PasswordInput, Field } from "@/components/ui/password-field";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card-badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogClose } from "@/components/ui/dialog";
@@ -141,7 +142,11 @@ export function AccountClient() {
               <Input id="lastName" autoComplete="family-name" {...profileForm.register("lastName")} />
             </Field>
             <Field id="phone" label={t("phone")}>
-              <Input id="phone" type="tel" autoComplete="tel" dir="ltr" {...profileForm.register("phone")} />
+              <Controller
+                control={profileForm.control}
+                name="phone"
+                render={({ field }) => <PhoneInput id="phone" autoComplete="tel" {...field} />}
+              />
             </Field>
             <Field id="avatarUrl" label={t("avatarUrl")}>
               <Input id="avatarUrl" type="url" dir="ltr" {...profileForm.register("avatarUrl")} />

@@ -15,7 +15,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { loginSchema, registerSchema, forgotSchema, resetSchema, emailSchema, type LoginInput, type RegisterInput } from "@/lib/validations/schemas";
 import { authApi } from "@/lib/api/auth";
 import { useAuth } from "@/providers/auth-provider";
-import { safeNextPath } from "@/lib/utils";
 import { ApiError } from "@/lib/api/errors";
 
 function AuthShell({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
@@ -51,8 +50,6 @@ export function LoginForm() {
   const t = useTranslations("auth");
   const tc = useTranslations("common");
   const locale = useLocale();
-  const router = useRouter();
-  const params = useSearchParams();
   const { login } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
   const form = useForm<LoginInput>({ resolver: zodResolver(loginSchema((k) => tc(k as never))), mode: "onBlur" });
@@ -62,8 +59,7 @@ export function LoginForm() {
     try {
       await login(values.email, values.password);
       toast.success(t("loginSuccess"));
-      router.push(safeNextPath(params.get("next"), locale));
-      router.refresh();
+      // Role-based redirect is handled by AuthProvider after /users/me resolves.
     } catch (e) {
       const msg = e instanceof ApiError && e.status === 403 ? t("suspended") : e instanceof ApiError && e.status === 401 ? t("invalidCredentials") : e instanceof Error ? e.message : t("invalidCredentials");
       setServerError(msg);
