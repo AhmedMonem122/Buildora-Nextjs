@@ -63,9 +63,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Only redirect when on a login/register page, not when already on a dashboard.
     const isAuthPage = pathname.includes("/login") || pathname.includes("/register");
+    const locale = pathname.split("/")[1] === "ar" ? "ar" : "en";
 
     if (isSuperAdmin && isAuthPage) {
-      router.replace("/admin/dashboard");
+      router.replace(`/${locale}/admin/dashboard`);
       return;
     }
   }, [bootstrap.data, bootstrap.isPending, pathname, router]);
@@ -91,12 +92,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const user = res.user;
       const roles = user.platformRoles ?? [];
-      const locale = pathname.split("/")[1] ?? "en";
+      const locale = pathname.split("/")[1] === "ar" ? "ar" : "en";
       if (roles.includes(SUPER_ADMIN_ROLE)) {
         router.replace(`/${locale}/admin/dashboard`);
-      } else {
-        router.replace(`/${locale}`);
+        return;
       }
+      // Return the buyer to the page that required login, but only for same-site paths.
+      const next = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("next");
+      const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+      router.replace(safeNext ?? `/${locale}`);
     },
     logout: async () => {
       await authApi.logout();

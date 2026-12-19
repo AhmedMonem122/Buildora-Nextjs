@@ -19,6 +19,7 @@ import { changePasswordSchema } from "@/lib/validations/schemas";
 import { FormSkeleton, ErrorState, StatusBadge } from "@/components/shared/states";
 import { formatDate, intlLocale } from "@/lib/utils";
 import { reviewsApi } from "@/lib/api/social";
+import { FileUpload } from "@/components/shared/file-upload";
 import * as z from "zod";
 
 export function AccountClient() {
@@ -199,6 +200,16 @@ export function AccountClient() {
               ))}
             </ul>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("files")}</CardTitle>
+          <CardDescription>{t("filesSub")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FileUpload kind="all" maxSizeMb={10} />
         </CardContent>
       </Card>
 

@@ -43,7 +43,10 @@ npm run api:generate   # regenerate src/lib/api/openapi.d.ts from openapi.json
 - **API:** typed Axios services per feature (`src/lib/api/*`), envelope unwrapping (`{success,data}`), normalized `ApiError`, TanStack Query for server state. Generated types: `src/lib/api/openapi.d.ts` from the committed `openapi.json` snapshot (`npm run api:generate`).
 - **Rendering:** Server Components for marketing/public pages (ISR categories, `serverGet` with `revalidate: 60`), Client Components for interactive dashboards/cart/forms. No user data is statically cached.
 - **Forms:** React Hook Form + Zod (password policy 12–128 chars mirrors the backend), show/hide password toggle, loading states on every submit action, skeleton loaders for every data-driven view.
-- **Known backend limitations (honest UI):** no public product-listing endpoint (products require auth; categories are public), no contact endpoint (form validates locally and says so), no wishlist endpoint (omitted), vendor membership/team management is read-only in UI per backend rules.
+- **Public marketplace:** categories and published products with active vendor offers come from public endpoints (`/catalog/categories`, `/marketplace/products`). Browsing, search, filtering and sorting work without login; adding to cart and checkout require an account.
+- **Uploads:** the account page uploads files through `POST /storage/upload` with client-side type/size checks that mirror the backend limits, and gets private download links through signed URLs.
+- **Phone input:** country selector with flag and calling code, international formatting and E.164-based parsing via `libphonenumber-js`.
+- **Known backend limitations (honest UI):** no contact endpoint (form validates locally and says so), no wishlist endpoint (omitted), vendor membership/team management is read-only in UI per backend rules.
 
 ## Tests
 

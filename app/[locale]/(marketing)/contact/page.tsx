@@ -9,6 +9,7 @@ import { Send, Mail, MapPin, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Label } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card-badge";
+import { Reveal } from "@/components/shared/gsap-reveal";
 
 export default function ContactPage() {
   const t = useTranslations("contact");
@@ -29,7 +30,8 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_380px] lg:px-8">
+    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1fr_380px] lg:px-8">
+      <Reveal>
       <div>
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t("title")}</h1>
         <p className="mt-3 text-muted-foreground">{t("sub")}</p>
@@ -66,13 +68,14 @@ export default function ContactPage() {
           </CardContent>
         </Card>
       </div>
-      <aside className="space-y-4">
+      </Reveal>
+      <Reveal delay={0.1} className="space-y-4">
         <Card className="p-5">
           <h2 className="flex items-center gap-2 font-semibold"><Mail className="size-5 text-primary" aria-hidden /> hello@buildora.demo</h2>
           <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /> Cairo · Dubai · Remote</p>
           <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><Clock className="size-4" aria-hidden /> Sun–Thu, 9:00–18:00 (GMT+2)</p>
         </Card>
-      </aside>
+      </Reveal>
     </div>
   );
 }

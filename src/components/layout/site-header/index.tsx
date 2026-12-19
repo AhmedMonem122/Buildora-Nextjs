@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
   const t = useTranslations("nav");
+  const tauth = useTranslations("auth");
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
@@ -39,7 +40,15 @@ export function SiteHeader() {
     staleTime: 30_000,
   });
 
-  const links = [
+  // Close the mobile menu on any route change (link click, back button, redirect).
+  const [menuPath, setMenuPath] = React.useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setOpen(false);
+  }
+
+  // Authenticated users get task links only; marketing links stay on public pages.
+  const publicLinks = [
     { href: `/${locale}`, label: t("home") },
     { href: `/${locale}/products`, label: t("products") },
     { href: `/${locale}/categories`, label: t("categories") },
@@ -47,6 +56,13 @@ export function SiteHeader() {
     { href: `/${locale}/about`, label: t("about") },
     { href: `/${locale}/contact`, label: t("contact") },
   ];
+  const accountLinks = [
+    { href: `/${locale}/products`, label: t("products") },
+    { href: `/${locale}/categories`, label: t("categories") },
+    { href: `/${locale}/orders`, label: t("orders") },
+    { href: `/${locale}/messages`, label: t("messages") },
+  ];
+  const links = isAuthenticated ? accountLinks : publicLinks;
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,7 +72,8 @@ export function SiteHeader() {
 
   const onLogout = async () => {
     await logout();
-    toast.success(t("profile") ? "Logged out." : "");
+    setOpen(false);
+    toast.success(tauth("logoutSuccess"));
     router.push(`/${locale}/login`);
   };
 
@@ -153,14 +170,14 @@ export function SiteHeader() {
               </Button>
             </div>
           )}
-          <Button variant="ghost" size="icon" className="lg:hidden" aria-expanded={open} aria-label={t("menu")} onClick={() => setOpen((v) => !v)}>
+          <Button variant="ghost" size="icon" className="lg:hidden" aria-expanded={open} aria-controls="mobile-menu" aria-label={t("menu")} onClick={() => setOpen((v) => !v)}>
             {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
           </Button>
         </div>
       </div>
 
       {open ? (
-        <div className="border-t px-4 py-4 lg:hidden">
+        <div id="mobile-menu" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t px-4 py-4 lg:hidden">
           <form onSubmit={submitSearch} className="mb-3 md:hidden" role="search">
             <label htmlFor="mobile-search" className="sr-only">{t("search")}</label>
             <Input id="mobile-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} />
@@ -189,8 +206,9 @@ export function SiteHeader() {
                 {[
                   { href: `/${locale}/account`, label: t("account") },
                   { href: `/${locale}/cart`, label: t("cart") },
-                  { href: `/${locale}/orders`, label: t("orders") },
-                  { href: `/${locale}/messages`, label: t("messages") },
+                  { href: `/${locale}/notifications`, label: t("notifications") },
+                  { href: `/${locale}/rfq`, label: t("rfq") },
+                  { href: `/${locale}/vendor/create`, label: t("becomeVendor") },
                 ].map((l) => {
                   const active = isRouteActive(pathname, l.href);
                   return (
@@ -209,7 +227,10 @@ export function SiteHeader() {
                     </Link>
                   );
                 })}
-                <button type="button" onClick={() => void onLogout()} className="rounded-md px-3 py-2.5 text-start text-sm hover:bg-accent cursor-pointer">{t("logout")}</button>
+                {canViewAdmin ? (
+                  <Link href={`/${locale}/admin/dashboard`} onClick={() => setOpen(false)} className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent">{t("admin")}</Link>
+                ) : null}
+                <button type="button" onClick={() => void onLogout()} className="cursor-pointer rounded-md px-3 py-2.5 text-start text-sm hover:bg-accent">{t("logout")}</button>
               </>
             ) : (
               <div className="mt-2 flex gap-2">

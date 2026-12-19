@@ -109,7 +109,7 @@ export function RegisterForm() {
     try {
       await authApi.register(values);
       toast.success(t("registerSuccess"));
-      router.push(`/${locale}/login`);
+      router.push(`/${locale}/verify-email?email=${encodeURIComponent(values.email)}`);
     } catch (e) {
       const apiMap = fieldErrorFromApi(e);
       Object.entries(apiMap).forEach(([k, v]) => form.setError(k as never, { message: v }));
@@ -248,10 +248,12 @@ export function VerifyEmailClient() {
   const locale = useLocale();
   const params = useSearchParams();
   const token = params.get("token") ?? "";
+  const pendingEmail = params.get("email") ?? "";
   const [state, setState] = useState<"idle" | "loading" | "ok" | "err">("idle");
   const [busy, setBusy] = useState(false);
-  const [resendEmail, setResendEmail] = useState("");
+  const [resendEmail, setResendEmail] = useState(pendingEmail);
   const [resendError, setResendError] = useState<string | null>(null);
+  const [resent, setResent] = useState(false);
 
   // Auto-run once when token present.
   React.useEffect(() => {
@@ -288,6 +290,7 @@ export function VerifyEmailClient() {
     try {
       await authApi.resendVerification(resendEmail);
       setResendError(null);
+      setResent(true);
       toast.success(t("resendSent"));
     } catch (e) {
       setResendError(e instanceof Error ? e.message : t("verifyFailed"));
@@ -299,7 +302,24 @@ export function VerifyEmailClient() {
   return (
     <AuthShell title={t("verifyTitle")} sub={t("verifySub")}>
       <div className="flex flex-col items-center gap-4 py-4 text-center" aria-live="polite">
-        {state === "loading" || (state === "idle" && token) ? (
+        {state === "idle" && !token ? (
+          <>
+            <Send className="size-10 text-primary" aria-hidden />
+            <p className="text-sm">{t("verifyPrompt")}</p>
+            {pendingEmail ? <p className="text-sm font-medium" dir="ltr">{pendingEmail}</p> : null}
+            {resent ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">{t("resendSent")}</p> : null}
+            {resendError ? <p role="alert" className="text-sm text-destructive">{resendError}</p> : null}
+            <div className="w-full text-start">
+              <Field id="resend-email" label={tc("email")} error={resendError || undefined}>
+                <Input id="resend-email" type="email" autoComplete="email" dir="ltr" placeholder="you@example.com" value={resendEmail} onChange={(e) => setResendEmail(e.target.value)} />
+              </Field>
+            </div>
+            <Button type="button" variant="outline" loading={busy} disabled={busy || !resendEmail.trim()} onClick={() => void resend()}>
+              <Mail className="size-4" aria-hidden /> {t("resend")}
+            </Button>
+            <Button asChild variant="ghost"><Link href={`/${locale}/login`}>{t("login")}</Link></Button>
+          </>
+        ) : state === "loading" || (state === "idle" && token) ? (
           <>
             <Loader2 className="size-10 animate-spin text-primary" aria-hidden />
             <p className="text-sm text-muted-foreground">{tc("loading")}</p>

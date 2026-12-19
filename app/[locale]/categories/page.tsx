@@ -5,6 +5,7 @@ import { serverGet } from "@/lib/api/client";
 import { PageHeader } from "@/components/shared/states";
 import { Card } from "@/components/ui/card-badge";
 import type { PublicCategoryNode } from "@/types/domain";
+import { Reveal } from "@/components/shared/gsap-reveal";
 
 export default async function CategoriesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -29,17 +30,17 @@ export default async function CategoriesPage({ params }: { params: Promise<{ loc
       {flat.length === 0 ? (
         <Card className="p-8 text-center text-muted-foreground">{t("noCategories")}</Card>
       ) : (
-        <ul className="divide-y rounded-xl border bg-card">
+        <Reveal scroll stagger="[data-reveal-item]" className="divide-y overflow-hidden rounded-xl border bg-card">
           {flat.map((c) => (
-            <li key={c.id}>
-              <Link href={`/${locale}/products?category=${c.id}`} className="flex items-center gap-2 px-4 py-3.5 hover:bg-accent">
+            <div key={c.id} data-reveal-item>
+              <Link href={`/${locale}/products?category=${c.id}`} className="flex items-center gap-2 px-4 py-3.5 transition-colors hover:bg-accent">
                 <span className="flex-1 font-medium">{c.name}</span>
                 <span className="text-xs text-muted-foreground">{c.children?.length ?? 0}</span>
                 <ChevronRight className="size-4 text-muted-foreground rtl:-scale-x-100" aria-hidden />
               </Link>
-            </li>
+            </div>
           ))}
-        </ul>
+        </Reveal>
       )}
     </div>
   );
