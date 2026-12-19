@@ -6,6 +6,7 @@ import { ShoppingCart, ArrowRight, Package } from "lucide-react";
 import { Card } from "@/components/ui/card-badge";
 import { Button } from "@/components/ui/button";
 import { formatMoney, intlLocale } from "@/lib/utils";
+import { StatusBadge } from "@/components/shared/states";
 import type { Product, VendorListing } from "@/types/domain";
 
 export interface ProductWithOffers extends Product {
@@ -50,8 +51,8 @@ export function ProductCard({ product, onAdd, adding }: { product: ProductWithOf
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           className="object-cover transition-transform duration-300 group-hover:scale-105"
         />
-        <span className="absolute start-3 top-3 rounded-full bg-background/90 px-2.5 py-1 text-xs font-semibold backdrop-blur">
-          {product.status}
+        <span className="absolute start-3 top-3">
+          <StatusBadge status={product.status} />
         </span>
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-4">

@@ -26,6 +26,52 @@ export const PLATFORM_COUPONS_MANAGE = "platform.coupons.manage";
 export const PLATFORM_SECURITY_MANAGE = "platform.security.manage";
 export const SUPER_ADMIN_ROLE = "SUPER_ADMIN";
 
+export interface AdminPlatformPermission {
+  key: string;
+  description: string | null;
+}
+
+export interface AdminPlatformRole {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  permissions: { platformPermission: AdminPlatformPermission }[];
+}
+
+export interface AdminUserRow {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  status: string;
+  createdAt: string;
+  platformRoles?: { key: string; name: string }[];
+}
+
+export interface AdminUserRoles {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  status: string;
+  platformRoles: {
+    platformRole: {
+      id: string;
+      key: string;
+      name: string;
+      description: string | null;
+      isSystem: boolean;
+      permissions: { platformPermission: AdminPlatformPermission }[];
+    };
+  }[];
+  vendorMemberships?: {
+    vendor: { id: string; name: string; slug: string; status: string };
+    roles: { vendorRole: { id: string; key: string; name: string; isSystem: boolean; isOwner: boolean } }[];
+  }[];
+}
+
 export interface Category {
   id: string;
   name: string;

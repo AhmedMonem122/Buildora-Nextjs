@@ -6,7 +6,7 @@ export default async function OrderPage({ params }: { params: Promise<{ locale: 
   const { locale, id } = await params;
   const t = await getTranslations({ locale, namespace: "orders" });
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <>
       <nav aria-label="Breadcrumb" className="mb-4 text-sm text-muted-foreground">
         <Link href={`/${locale}/orders`} className="hover:text-foreground hover:underline">{t("title")}</Link>
         <span aria-hidden> / </span>
@@ -14,6 +14,6 @@ export default async function OrderPage({ params }: { params: Promise<{ locale: 
       </nav>
       <PageHeader title={t("detail")} />
       <OrderDetail id={id} />
-    </div>
+    </>
   );
 }

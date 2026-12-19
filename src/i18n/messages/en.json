@@ -47,6 +47,11 @@
     "passwordTooShort": "Password must be at least 12 characters",
     "passwordTooLong": "Password must be at most 128 characters",
     "passwordMismatch": "Passwords do not match",
+    "actionFailed": "Request failed. Please try again.",
+    "invalidJson": "Invalid JSON values.",
+    "increase": "Increase quantity",
+    "decrease": "Decrease quantity",
+    "slug": "Slug",
     "demo": "Demo content",
     "demoNote": "Fictional demo catalog — no real transactions."
   },
@@ -76,7 +81,9 @@
     "language": "Language",
     "menu": "Menu",
     "profile": "Profile & settings",
-    "becomeVendor": "Sell on Buildora"
+    "becomeVendor": "Sell on Buildora",
+    "closeMenu": "Close menu",
+    "skipToContent": "Skip to content"
   },
   "home": {
     "eyebrow": "Multi-vendor construction marketplace",
@@ -110,7 +117,10 @@
     "statsRating": "Buyer satisfaction",
     "vendorCtaTitle": "Sell your materials on Buildora",
     "vendorCta": "Open a vendor account and create your first listing.",
-    "testimonialNote": "Testimonials below are fictional demo content."
+    "testimonialNote": "Testimonials below are fictional demo content.",
+    "verifiedVendors": "Verified vendors",
+    "realOffers": "Real offers from the API",
+    "subcategoriesCount": "{count} subcategories"
   },
   "auth": {
     "loginTitle": "Welcome back",
@@ -148,7 +158,8 @@
     "invalidCredentials": "Invalid email or password.",
     "suspended": "This account is suspended.",
     "passwordPolicy": "Use 12–128 characters.",
-    "verifyPrompt": "We sent a verification link to your email address. Open it to activate your account, or request a new link below."
+    "verifyPrompt": "We sent a verification link to your email address. Open it to activate your account, or request a new link below.",
+    "registrationFailed": "Registration failed."
   },
   "account": {
     "title": "Account",
@@ -169,7 +180,8 @@
     "deactivateConfirm": "This deactivates your account and ends your sessions. Continue?",
     "deactivated": "Account deactivated.",
     "files": "Files & documents",
-    "filesSub": "Upload private files through the secure backend storage workflow."
+    "filesSub": "Upload private files through the secure backend storage workflow.",
+    "saveFailed": "Could not save the profile."
   },
   "catalog": {
     "title": "Products",
@@ -233,7 +245,9 @@
     "paid": "Payment completed.",
     "paymentNote": "Stripe Test Mode / mock provider only — no real charge.",
     "summary": "Order summary",
-    "currencyNote": "All items must share one currency (enforced by the backend)."
+    "currencyNote": "All items must share one currency (enforced by the backend).",
+    "placeFailed": "Could not place the order.",
+    "payFailed": "Payment failed."
   },
   "orders": {
     "title": "Orders",
@@ -289,7 +303,11 @@
     "saveRate": "Save rate",
     "rateSaved": "Shipping rate saved.",
     "rateDeleted": "Shipping rate deleted.",
-    "productsNote": "Products & variants are platform catalog objects. Use the catalog forms below (requires platform.catalog.manage) or ask an administrator — vendors create listings against existing variants."
+    "productsNote": "Products & variants are platform catalog objects. Use the catalog forms below (requires platform.catalog.manage) or ask an administrator — vendors create listings against existing variants.",
+    "activeCount": "{count} active listings",
+    "vendorIdPlaceholder": "Vendor ID",
+    "teamPermissions": "Recognized vendor permissions (enforced server-side per request): vendor.read, vendor.update, vendor.member.*, vendor.role.*, vendor.contractor_profile.*.",
+    "ordersNote": "Vendor orders surface inside buyer orders by owner. Use the shipment form below with a vendor-order ID to manage fulfillment."
   },
   "admin": {
     "title": "Platform admin",
@@ -331,7 +349,44 @@
     "valuesJson": "Variant values (JSON array)",
     "productSaved": "Product saved.",
     "variantSaved": "Variant saved.",
-    "categorySaved": "Category saved."
+    "categorySaved": "Category saved.",
+    "metrics": {
+      "users": "Users",
+      "vendors": "Vendors",
+      "orders": "Orders",
+      "payments": "Payments",
+      "refunds": "Refunds",
+      "shipments": "Shipments",
+      "coupons": "Coupons",
+      "securityEvents": "Security events",
+      "zeroStockListings": "Zero-stock listings"
+    },
+    "maxRedemptions": "Maximum redemptions",
+    "perUserLimit": "Limit per user",
+    "roles": "Roles",
+    "noRoles": "No role",
+    "manageRoles": "Manage roles",
+    "rolesFor": "Platform roles for {name}",
+    "selfRolesNote": "You cannot change your own platform roles.",
+    "rolesForbidden": "You do not have permission to manage platform roles (platform.users.manage).",
+    "assignedRoles": "Assigned roles",
+    "noAssignedRoles": "No platform roles assigned.",
+    "effectivePermissions": "Effective permissions",
+    "noPermissions": "No platform permissions.",
+    "availableRoles": "Available platform roles",
+    "noPlatformRoles": "No platform roles are configured.",
+    "rolePermissionsCount": "{count} permissions",
+    "assignRole": "Assign role",
+    "removeRole": "Remove role",
+    "confirmAssign": "Assign the role {role} to {name}?",
+    "confirmRemove": "Remove the role {role} from {name}?",
+    "roleAssigned": "Role assigned.",
+    "roleRemoved": "Role removed.",
+    "catalogUuid": "…or paste category UUID",
+    "categoryUuid": "Category UUID",
+    "productUuid": "Product UUID",
+    "productPasteUuid": "…or paste product UUID",
+    "productSelect": "Select a product…"
   },
   "social": {
     "messages": "Messages",
@@ -366,7 +421,14 @@
     "rating": "Rating",
     "comment": "Comment",
     "reviewSent": "Review submitted.",
-    "noReviews": "No reviews yet."
+    "noReviews": "No reviews yet.",
+    "submitReview": "Submit review",
+    "participantsCount": "{count} participants",
+    "noQuotes": "No quotes yet.",
+    "quotesCount": "{count} quotations",
+    "vendorLabel": "Vendor",
+    "priceLabel": "Price",
+    "statusLabel": "Status"
   },
   "states": {
     "emptyTitle": "Nothing here yet",
@@ -392,7 +454,12 @@
     "tagline": "The multi-vendor marketplace for construction materials.",
     "rights": "Demo portfolio project. No real transactions.",
     "privacy": "Privacy",
-    "terms": "Terms"
+    "terms": "Terms",
+    "verifiedVendors": "Verified vendors",
+    "trackedShipping": "Per-vendor tracked shipping",
+    "securePayments": "Secure demo payments",
+    "navigate": "Navigate",
+    "accountTitle": "Account"
   },
   "contact": {
     "title": "Contact us",
@@ -409,7 +476,8 @@
     "mission": "Our mission",
     "missionText": "Connect verified vendors with buyers through transparent, server-priced commerce — parent-order payments, per-vendor fulfillment and clear audit trails.",
     "model": "How the model works",
-    "modelText": "The platform owns the catalog (products, variants, categories). Vendors create listings against variants, set inventory and shipping. Buyers pay one parent order; each vendor ships its portion."
+    "modelText": "The platform owns the catalog (products, variants, categories). Vendors create listings against variants, set inventory and shipping. Buyers pay one parent order; each vendor ships its portion.",
+    "demoNote": "Demo portfolio project — fictional products and vendors only."
   },
   "services": {
     "title": "Services",
@@ -450,7 +518,8 @@
     "tracking": "Tracking number",
     "create": "Create shipment",
     "update": "Update shipment",
-    "saved": "Shipment saved."
+    "saved": "Shipment saved.",
+    "vendorOrderId": "Vendor order ID"
   },
   "storage": {
     "title": "Files",

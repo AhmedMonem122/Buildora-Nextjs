@@ -19,6 +19,7 @@ import { createClient } from "@supabase/supabase-js";
 
 export function ConversationsList() {
   const t = useTranslations("social");
+  const tc = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -29,7 +30,7 @@ export function ConversationsList() {
   const create = useMutation({
     mutationFn: () => messagingApi.createConversation({ type: "DIRECT", subject: subject || undefined, participants: [{ userId: participantId }] }),
     onSuccess: (c) => { toast.success(t("newConversation")); setOpen(false); void queryClient.invalidateQueries({ queryKey: ["conversations"] }); router.push(`/${locale}/messages/${c.id}`); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
 
   return (
@@ -56,7 +57,7 @@ export function ConversationsList() {
         </ul>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent closeLabel={tc("close")}>
           <DialogHeader><DialogTitle>{t("newConversation")}</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2"><Label htmlFor="participant">{t("participantId")}</Label><Input id="participant" dir="ltr" value={participantId} onChange={(e) => setParticipantId(e.target.value)} /></div>
@@ -71,6 +72,7 @@ export function ConversationsList() {
 
 export function ConversationDetail({ id }: { id: string }) {
   const t = useTranslations("social");
+  const tc = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -103,7 +105,7 @@ export function ConversationDetail({ id }: { id: string }) {
   const send = useMutation({
     mutationFn: () => messagingApi.sendMessage(id, body.trim()),
     onSuccess: () => { setBody(""); void queryClient.invalidateQueries({ queryKey: ["messages", id] }); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const markRead = useMutation({ mutationFn: () => messagingApi.markRead(id), onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["conversations"] }) });
 
@@ -117,7 +119,7 @@ export function ConversationDetail({ id }: { id: string }) {
     <div className="space-y-4">
       <Button asChild variant="ghost" size="sm"><Link href={`/${locale}/messages`}>← {t("conversations")}</Link></Button>
       {participants.data?.length ? (
-        <p className="text-xs text-muted-foreground">{participants.data.length} participants · {participants.data.map((p) => truncateId(String(p.userId ?? ""))).join(", ")}</p>
+        <p className="text-xs text-muted-foreground">{t("participantsCount", { count: participants.data.length })} · {participants.data.map((p) => truncateId(String(p.userId ?? ""))).join(", ")}</p>
       ) : null}
       <div className="space-y-3" aria-live="polite">
         {(messages.data?.messages ?? []).length === 0 ? (
@@ -153,12 +155,13 @@ export function ConversationDetail({ id }: { id: string }) {
 
 export function NotificationsList() {
   const t = useTranslations("social");
+  const tc = useTranslations("common");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const q = useQuery({ queryKey: ["notifications"], queryFn: () => notificationsApi.list() });
   const invalidate = () => { void queryClient.invalidateQueries({ queryKey: ["notifications"] }); void queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count"] }); };
   const markOne = useMutation({ mutationFn: (id: string) => notificationsApi.markRead(id), onSuccess: invalidate });
-  const markAll = useMutation({ mutationFn: () => notificationsApi.markAllRead(), onSuccess: () => { toast.success(t("markAllRead")); invalidate(); }, onError: (e) => toast.error(e instanceof Error ? e.message : "Failed.") });
+  const markAll = useMutation({ mutationFn: () => notificationsApi.markAllRead(), onSuccess: () => { toast.success(t("markAllRead")); invalidate(); }, onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")) });
 
   if (q.isPending) return <ListSkeleton />;
   if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
@@ -188,6 +191,7 @@ export function NotificationsList() {
 export function RfqClient() {
   const t = useTranslations("social");
   const tc = useTranslations("common");
+  const tv = useTranslations("vendor");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const q = useQuery({ queryKey: ["rfq"], queryFn: () => rfqApi.list() });
@@ -202,22 +206,22 @@ export function RfqClient() {
   const create = useMutation({
     mutationFn: () => rfqApi.create({ subject, description: description || undefined }),
     onSuccess: () => { toast.success(t("rfqCreated")); setSubject(""); setDescription(""); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const quote = useMutation({
     mutationFn: () => rfqApi.submitQuote(quoteRfq!, { vendorId, price: Number(price), message: message || undefined }),
     onSuccess: () => { toast.success(t("quoteSent")); setQuoteRfq(null); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const accept = useMutation({
     mutationFn: (v: { rfqId: string; quoteId: string }) => rfqApi.acceptQuote(v.rfqId, v.quoteId),
     onSuccess: () => { toast.success(t("quoteAccepted")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const close = useMutation({
     mutationFn: (rfqId: string) => rfqApi.close(rfqId),
     onSuccess: () => { toast.success(t("rfqClosed")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
 
   return (
@@ -268,10 +272,10 @@ export function RfqClient() {
       )}
 
       <Dialog open={quoteRfq !== null} onOpenChange={(v) => !v && setQuoteRfq(null)}>
-        <DialogContent>
+        <DialogContent closeLabel={tc("close")}>
           <DialogHeader><DialogTitle>{t("submitQuote")}</DialogTitle></DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-2"><Label htmlFor="quote-vendor">{useTranslations("vendor")("vendorId")}</Label><Input id="quote-vendor" dir="ltr" value={vendorId} onChange={(e) => setVendorId(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="quote-vendor">{tv("vendorId")}</Label><Input id="quote-vendor" dir="ltr" value={vendorId} onChange={(e) => setVendorId(e.target.value)} /></div>
             <div className="space-y-2"><Label htmlFor="quote-price">{t("quotePrice")}</Label><Input id="quote-price" type="number" min="0" step="0.01" dir="ltr" value={price} onChange={(e) => setPrice(e.target.value)} /></div>
             <div className="space-y-2"><Label htmlFor="quote-msg">{tc("description")}</Label><Textarea id="quote-msg" value={message} onChange={(e) => setMessage(e.target.value)} rows={3} /></div>
             <Button type="button" className="w-full" loading={quote.isPending} disabled={quote.isPending || !vendorId.trim() || !price} onClick={() => quote.mutate()}>{t("submitQuote")}</Button>
@@ -321,22 +325,22 @@ export function RfqDetailClient({ id }: { id: string }) {
 
           {quotes.length > 0 ? (
             <Card>
-              <CardHeader><CardTitle>{quotes.length} quote{(quotes.length === 1 ? "" : "s")}</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{t("quotesCount", { count: quotes.length })}</CardTitle></CardHeader>
               <CardContent>
                 <ul className="space-y-3">
                   {quotes.map((quote) => (
                     <li key={quote.id} className="rounded-lg border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                       <div>
-                        <span className="font-medium text-muted-foreground">Vendor</span>
-                        <p className="font-mono text-sm dir-ltr">{truncateId(quote.vendorId)}</p>
+                        <span className="font-medium text-muted-foreground">{t("vendorLabel")}</span>
+                        <p className="font-mono text-sm" dir="ltr">{truncateId(quote.vendorId)}</p>
                       </div>
-                      <div className="text-right sm:text-left">
-                        <span className="text-sm text-muted-foreground">Price</span>
+                      <div className="text-end sm:text-start">
+                        <span className="text-sm text-muted-foreground">{t("priceLabel")}</span>
                         <p className="font-semibold">{quote.price}</p>
                       </div>
                       {quote.status && (
                         <div>
-                          <span className="text-xs text-muted-foreground">Status</span>
+                          <span className="text-xs text-muted-foreground">{t("statusLabel")}</span>
                           <StatusBadge status={quote.status} />
                         </div>
                       )}
@@ -349,7 +353,7 @@ export function RfqDetailClient({ id }: { id: string }) {
               </CardContent>
             </Card>
           ) : (
-            <EmptyState title={t("myRfq")} sub="No quotes yet." />
+            <EmptyState title={t("myRfq")} sub={t("noQuotes")} />
           )}
         </div>
       );

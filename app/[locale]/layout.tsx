@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getMessages } from "next-intl/server";
+import { getMessages, getTranslations } from "next-intl/server";
 import { routing, isLocale, localeDir } from "@/i18n/routing";
 import { AppProviders } from "@/providers/app-providers";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -54,10 +54,11 @@ export default async function LocaleLayout({
   if (!isLocale(locale)) notFound();
   const messages = await getMessages({ locale });
   const dir = localeDir(locale);
+  const tNav = await getTranslations({ locale, namespace: "nav" });
   return (
     <AppProviders locale={locale} messages={messages}>
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">
-        Skip to content
+        {tNav("skipToContent")}
       </a>
       <SiteHeader />
       <div id="main-content" className={`flex-1 ${dir === "rtl" ? "rtl" : "ltr"}`}>

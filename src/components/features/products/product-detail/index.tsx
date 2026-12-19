@@ -36,6 +36,7 @@ function OfferRow({
   onLogin: () => void;
 }) {
   const t = useTranslations("catalog");
+  const tc = useTranslations("common");
   const locale = useLocale();
   const intl = intlLocale(locale);
   return (
@@ -63,11 +64,11 @@ function OfferRow({
           {formatMoney(offer.price, offer.currency, intl)}
         </p>
         <div className="flex items-center gap-1">
-          <Button type="button" variant="outline" size="icon" aria-label="−" disabled={quantity <= 1 || !canBuy} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>
+          <Button type="button" variant="outline" size="icon" aria-label={tc("decrease")} disabled={quantity <= 1 || !canBuy} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>
             <Minus className="size-4" aria-hidden />
           </Button>
           <span className="w-8 text-center font-semibold" aria-live="polite">{quantity}</span>
-          <Button type="button" variant="outline" size="icon" aria-label="+" disabled={!canBuy || quantity >= offer.availableQuantity} onClick={() => setQuantity((q) => Math.min(offer.availableQuantity, q + 1))}>
+          <Button type="button" variant="outline" size="icon" aria-label={tc("increase")} disabled={!canBuy || quantity >= offer.availableQuantity} onClick={() => setQuantity((q) => Math.min(offer.availableQuantity, q + 1))}>
             <Plus className="size-4" aria-hidden />
           </Button>
         </div>

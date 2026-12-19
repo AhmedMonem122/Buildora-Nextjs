@@ -113,7 +113,7 @@ export function RegisterForm() {
     } catch (e) {
       const apiMap = fieldErrorFromApi(e);
       Object.entries(apiMap).forEach(([k, v]) => form.setError(k as never, { message: v }));
-      setServerError(e instanceof Error ? e.message : "Registration failed.");
+      setServerError(e instanceof Error ? e.message : tc("actionFailed"));
     }
   };
 
@@ -277,13 +277,13 @@ export function VerifyEmailClient() {
   const resend = async () => {
     setResendError(null);
     if (!resendEmail.trim()) {
-      setResendError(t("required"));
+      setResendError(tc("required"));
       return;
     }
     try {
       emailSchema.parse(resendEmail);
     } catch {
-      setResendError(t("invalidEmail"));
+      setResendError(tc("invalidEmail"));
       return;
     }
     setBusy(true);

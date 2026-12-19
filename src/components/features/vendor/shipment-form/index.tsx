@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card-badge";
 import { vendorsApi } from "@/lib/api/commerce";
-import { FormSkeleton } from "@/components/shared/states";
+import { FormSkeleton, StatusBadge } from "@/components/shared/states";
 
 export default function VendorOrdersShipment({ vendorId }: { vendorId: string }) {
   const t = useTranslations("shipments");
+  const tc = useTranslations("common");
   const [vendorOrderId, setVendorOrderId] = React.useState("");
   const [carrier, setCarrier] = React.useState("");
   const [tracking, setTracking] = React.useState("");
@@ -33,16 +34,16 @@ export default function VendorOrdersShipment({ vendorId }: { vendorId: string })
       return vendorsApi.createShipment(vendorId, vendorOrderId, { carrier: carrier || undefined, trackingNumber: tracking || undefined });
     },
     onSuccess: () => { toast.success(t("saved")); void queryClient.invalidateQueries({ queryKey: ["shipment"] }); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
 
   return (
     <Card>
       <CardHeader><CardTitle className="flex items-center gap-2"><Truck className="size-5" aria-hidden /> {t("title")}</CardTitle></CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2"><Label htmlFor="vo-id">Vendor order ID</Label><Input id="vo-id" dir="ltr" value={vendorOrderId} onChange={(e) => setVendorOrderId(e.target.value)} /></div>
+        <div className="space-y-2"><Label htmlFor="vo-id">{t("vendorOrderId")}</Label><Input id="vo-id" dir="ltr" value={vendorOrderId} onChange={(e) => setVendorOrderId(e.target.value)} /></div>
         {existing.isPending && vendorOrderId ? <FormSkeleton /> : null}
-        {existing.data ? <p className="text-sm text-muted-foreground">{existing.data.status} · {existing.data.carrier ?? ""} {existing.data.trackingNumber ?? ""}</p> : null}
+        {existing.data ? <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><StatusBadge status={existing.data.status} /> {existing.data.carrier ?? ""} {existing.data.trackingNumber ?? ""}</p> : null}
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-2"><Label htmlFor="carrier">{t("carrier")}</Label><Input id="carrier" value={carrier} onChange={(e) => setCarrier(e.target.value)} /></div>
           <div className="space-y-2"><Label htmlFor="tracking">{t("tracking")}</Label><Input id="tracking" dir="ltr" value={tracking} onChange={(e) => setTracking(e.target.value)} /></div>

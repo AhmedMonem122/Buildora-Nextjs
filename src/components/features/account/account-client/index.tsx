@@ -60,7 +60,7 @@ export function AccountClient() {
       void queryClient.invalidateQueries({ queryKey: ["me"] });
       refetchUser();
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Save failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : t("saveFailed")),
   });
 
   type PwValues = { currentPassword: string; newPassword: string };
@@ -71,7 +71,7 @@ export function AccountClient() {
       toast.success(t("passwordChanged"));
       pwForm.reset();
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
 
   const deactivateSchema = z.object({ currentPassword: z.string().min(1, tc("required")) });
@@ -85,7 +85,7 @@ export function AccountClient() {
       await logout();
       router.push(`/${locale}/login`);
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
 
   const requestDeactivate = async () => {
@@ -225,7 +225,7 @@ export function AccountClient() {
       </Card>
 
       <Dialog open={confirmDeactivate} onOpenChange={setConfirmDeactivate}>
-        <DialogContent>
+        <DialogContent closeLabel={tc("close")}>
           <DialogHeader>
             <DialogTitle>{t("deactivate")}</DialogTitle>
             <DialogDescription>{t("deactivateConfirm")}</DialogDescription>

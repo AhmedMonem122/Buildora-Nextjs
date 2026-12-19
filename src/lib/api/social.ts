@@ -1,7 +1,7 @@
 import { apiGet, apiPost, apiPatch, apiDelete } from "./client";
 import type {
-  AppNotification, Conversation, Coupon, Message, Participant, PublicUser, Review,
-  RfqQuote, RfqRequest, Vendor, PaginatedMessages,
+  AdminPlatformRole, AdminUserRoles, AdminUserRow, AppNotification, Conversation, Coupon,
+  Message, Participant, Review, RfqQuote, RfqRequest, Vendor, PaginatedMessages,
 } from "@/types/domain";
 
 export const messagingApi = {
@@ -51,8 +51,12 @@ export const couponsApi = {
 
 export const adminApi = {
   dashboard: () => apiGet<Record<string, unknown>>("/admin/dashboard"),
-  users: () => apiGet<PublicUser[]>("/admin/users"),
-  user: (id: string) => apiGet<PublicUser>(`/admin/users/${id}`),
+  users: () => apiGet<AdminUserRow[]>("/admin/users"),
+  user: (id: string) => apiGet<AdminUserRow>(`/admin/users/${id}`),
+  userRoles: (id: string) => apiGet<AdminUserRoles>(`/admin/users/${id}/roles`),
+  platformRoles: () => apiGet<AdminPlatformRole[]>("/admin/platform-roles"),
+  assignRole: (id: string, roleKey: string) => apiPost<unknown>(`/admin/users/${id}/roles`, { roleKey }),
+  removeRole: (id: string, roleKey: string) => apiDelete<unknown>(`/admin/users/${id}/roles/${encodeURIComponent(roleKey)}`),
   suspendUser: (id: string) => apiPost<unknown>(`/admin/users/${id}/suspend`, {}),
   reactivateUser: (id: string) => apiPost<unknown>(`/admin/users/${id}/reactivate`, {}),
   vendors: () => apiGet<Vendor[]>("/admin/vendors"),

@@ -19,13 +19,13 @@ export function SiteFooter() {
           </Link>
           <p className="mt-3 max-w-sm text-sm text-muted-foreground">{tf("tagline")}</p>
           <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-            <li className="flex items-center gap-2"><BadgeCheck className="size-4 text-primary" aria-hidden />{locale === "ar" ? "موردون موثّقون" : "Verified vendors"}</li>
-            <li className="flex items-center gap-2"><Truck className="size-4 text-primary" aria-hidden />{locale === "ar" ? "شحن متتبع لكل مورد" : "Per-vendor tracked shipping"}</li>
-            <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" aria-hidden />{locale === "ar" ? "دفع تجريبي آمن" : "Secure demo payments"}</li>
+            <li className="flex items-center gap-2"><BadgeCheck className="size-4 text-primary" aria-hidden />{tf("verifiedVendors")}</li>
+            <li className="flex items-center gap-2"><Truck className="size-4 text-primary" aria-hidden />{tf("trackedShipping")}</li>
+            <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" aria-hidden />{tf("securePayments")}</li>
           </ul>
         </div>
         <nav aria-label="Footer">
-          <h2 className="font-semibold">{locale === "ar" ? "التنقل" : "Navigate"}</h2>
+          <h2 className="font-semibold">{tf("navigate")}</h2>
           <ul className="mt-3 space-y-2 text-sm">
             <li><FooterLink href={`/${locale}/products`}>{t("products")}</FooterLink></li>
             <li><FooterLink href={`/${locale}/categories`}>{t("categories")}</FooterLink></li>
@@ -35,7 +35,7 @@ export function SiteFooter() {
           </ul>
         </nav>
         <div>
-          <h2 className="font-semibold">{locale === "ar" ? "الحساب" : "Account"}</h2>
+          <h2 className="font-semibold">{tf("accountTitle")}</h2>
           <ul className="mt-3 space-y-2 text-sm">
             <li><FooterLink href={`/${locale}/login`}>{t("login")}</FooterLink></li>
             <li><FooterLink href={`/${locale}/register`}>{t("register")}</FooterLink></li>

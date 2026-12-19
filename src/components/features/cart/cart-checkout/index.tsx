@@ -17,6 +17,7 @@ import { formatDateTime, intlLocale, truncateId } from "@/lib/utils";
 export function CartClient() {
   const t = useTranslations("cart");
   const tNav = useTranslations("nav");
+  const tc = useTranslations("common");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const cart = useQuery({ queryKey: ["cart"], queryFn: () => cartApi.get() });
@@ -27,17 +28,17 @@ export function CartClient() {
   const update = useMutation({
     mutationFn: (v: { itemId: string; quantity: number }) => cartApi.updateItem(v.itemId, v.quantity),
     onSuccess: () => { toast.success(t("updated")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const remove = useMutation({
     mutationFn: (itemId: string) => cartApi.removeItem(itemId),
     onSuccess: () => { toast.success(t("removed")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const clear = useMutation({
     mutationFn: () => cartApi.clear(),
     onSuccess: () => { toast.success(t("cleared")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
 
   if (cart.isPending) return <ListSkeleton rows={3} />;
@@ -65,11 +66,11 @@ export function CartClient() {
               <p className="text-xs text-muted-foreground">{t("quantity")}: {item.quantity}</p>
             </div>
             <div className="flex items-center gap-1" aria-label={t("quantity")}>
-              <Button type="button" variant="outline" size="icon" aria-label="−" disabled={update.isPending || item.quantity <= 1} onClick={() => update.mutate({ itemId: item.id, quantity: item.quantity - 1 })}>
+              <Button type="button" variant="outline" size="icon" aria-label={tc("decrease")} disabled={update.isPending || item.quantity <= 1} onClick={() => update.mutate({ itemId: item.id, quantity: item.quantity - 1 })}>
                 <Minus className="size-4" aria-hidden />
               </Button>
               <span className="w-10 text-center font-semibold" aria-live="polite">{item.quantity}</span>
-              <Button type="button" variant="outline" size="icon" aria-label="+" disabled={update.isPending} onClick={() => update.mutate({ itemId: item.id, quantity: item.quantity + 1 })}>
+              <Button type="button" variant="outline" size="icon" aria-label={tc("increase")} disabled={update.isPending} onClick={() => update.mutate({ itemId: item.id, quantity: item.quantity + 1 })}>
                 <Plus className="size-4" aria-hidden />
               </Button>
             </div>
@@ -112,7 +113,7 @@ export function CheckoutClient() {
       void queryClient.invalidateQueries({ queryKey: ["cart"] });
       void queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Checkout failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : t("placeFailed")),
   });
   const pay = useMutation({
     mutationFn: (orderId: string) => paymentsApi.capture(orderId, `demo-${orderId}-${Date.now()}`),
@@ -120,7 +121,7 @@ export function CheckoutClient() {
       toast.success(t("paid"));
       router.push(`/${locale}/orders/${placedOrderId}`);
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Payment failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : t("payFailed")),
   });
 
   const items = cart.data?.items ?? [];

@@ -25,7 +25,7 @@ export function CreateVendorForm() {
   const create = useMutation({
     mutationFn: () => vendorsApi.create(form),
     onSuccess: (v) => { toast.success(t("created")); router.push(`/${locale}/vendor/${v.id}/dashboard`); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   return (
@@ -79,7 +79,7 @@ export function VendorDashboard({ vendorId }: { vendorId: string }) {
         ))}
       </div>
       <Card>
-        <CardHeader><CardTitle>{t("listings")}</CardTitle><CardDescription>{active} active · {formatMoney(0, "USD", intl).replace("0", "0")}</CardDescription></CardHeader>
+        <CardHeader><CardTitle>{t("listings")}</CardTitle><CardDescription>{t("activeCount", { count: active })}</CardDescription></CardHeader>
         <CardContent>
           {listings.isPending ? <TableSkeleton rows={3} /> : listings.isError ? <ErrorState onRetry={() => void listings.refetch()} /> : !listings.data?.length ? (
             <EmptyState title={t("listings")} action={<Button asChild><Link href={`/${locale}/vendor/${vendorId}/listings`}><Plus className="size-4" aria-hidden /> {t("newListing")}</Link></Button>} />
@@ -118,17 +118,17 @@ export function VendorListings({ vendorId }: { vendorId: string }) {
   const create = useMutation({
     mutationFn: () => vendorsApi.createListing(vendorId, { variantId, price: Number(price), currency: currency.toUpperCase() }),
     onSuccess: () => { toast.success(t("listingCreated")); setVariantId(""); setPrice(""); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const setStatus = useMutation({
     mutationFn: (v: { id: string; status: "ACTIVE" | "INACTIVE" }) => vendorsApi.setListingStatus(vendorId, v.id, v.status),
     onSuccess: () => { toast.success(t("listingUpdated")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const del = useMutation({
     mutationFn: (id: string) => vendorsApi.deleteListing(vendorId, id),
     onSuccess: () => { toast.success(t("listingDeleted")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
 
   return (
@@ -137,7 +137,7 @@ export function VendorListings({ vendorId }: { vendorId: string }) {
         <CardHeader><CardTitle>{t("newListing")}</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="grid gap-4 sm:grid-cols-4">
-            <div className="space-y-2 sm:col-span-2"><Label htmlFor="variantId">{t("variantId")} *</Label><Input id="variantId" dir="ltr" required value={variantId} onChange={(e) => setVariantId(e.target.value)} placeholder="UUID" /></div>
+            <div className="space-y-2 sm:col-span-2"><Label htmlFor="variantId">{t("variantId")} *</Label><Input id="variantId" dir="ltr" required value={variantId} onChange={(e) => setVariantId(e.target.value)} placeholder={t("variantId")} /></div>
             <div className="space-y-2"><Label htmlFor="price">{tc("price")} *</Label><Input id="price" type="number" min="0" step="0.01" dir="ltr" required value={price} onChange={(e) => setPrice(e.target.value)} /></div>
             <div className="space-y-2"><Label htmlFor="currency">{tc("currency")}</Label><Input id="currency" dir="ltr" maxLength={3} value={currency} onChange={(e) => setCurrency(e.target.value)} /></div>
             <div><Button type="submit" loading={create.isPending} disabled={create.isPending || !variantId.trim()}><Plus className="size-4" aria-hidden /> {t("newListing")}</Button></div>
@@ -186,12 +186,12 @@ export function VendorInventory({ vendorId }: { vendorId: string }) {
   const setInv = useMutation({
     mutationFn: (v: { listingId: string; quantity: number }) => vendorsApi.setInventory(vendorId, v.listingId, v.quantity),
     onSuccess: () => { toast.success(t("inventorySaved")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const adjust = useMutation({
     mutationFn: (v: { listingId: string; delta: number }) => vendorsApi.adjustInventory(vendorId, v.listingId, v.delta),
     onSuccess: () => { toast.success(t("inventorySaved")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
 
   if (listings.isPending) return <TableSkeleton />;
@@ -235,12 +235,12 @@ export function VendorSettings({ vendorId }: { vendorId: string }) {
   const save = useMutation({
     mutationFn: () => vendorsApi.upsertShippingRate(vendorId, currency.toUpperCase(), Number(fee)),
     onSuccess: () => { toast.success(t("rateSaved")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const del = useMutation({
     mutationFn: (cur: string) => vendorsApi.deleteShippingRate(vendorId, cur),
     onSuccess: () => { toast.success(t("rateDeleted")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
 
   return (
@@ -293,31 +293,31 @@ export function VendorCatalogForms() {
   const createCategory = useMutation({
     mutationFn: () => catalogApi.createCategory({ name: catName }),
     onSuccess: () => { toast.success(t("categorySaved")); setCatName(""); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const createProduct = useMutation({
     mutationFn: () => catalogApi.createProduct({ name: prodName, primaryCategoryId }),
     onSuccess: () => { toast.success(t("productSaved")); setProdName(""); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const createVariant = useMutation({
     mutationFn: () => {
       let values: unknown[] = [];
-      try { values = JSON.parse(valuesJson) as unknown[]; } catch { throw new Error("Invalid JSON"); }
+      try { values = JSON.parse(valuesJson) as unknown[]; } catch { throw new Error(tc("invalidJson")); }
       return catalogApi.createVariant(variantProductId, { isDefault, values });
     },
     onSuccess: () => { toast.success(t("variantSaved")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const publish = useMutation({
     mutationFn: (id: string) => catalogApi.publishProduct(id),
     onSuccess: () => { toast.success(t("saved")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const archive = useMutation({
     mutationFn: (id: string) => catalogApi.archiveProduct(id),
     onSuccess: () => { toast.success(t("saved")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
 
   const flat: { id: string; name: string }[] = [];
@@ -333,7 +333,6 @@ export function VendorCatalogForms() {
             <Input value={catName} onChange={(e) => setCatName(e.target.value)} placeholder={tc("name")} aria-label={t("newCategory")} required />
             <Button type="submit" loading={createCategory.isPending} disabled={createCategory.isPending || !catName.trim()}>{t("newCategory")}</Button>
           </form>
-          <p className="mt-2 text-xs text-muted-foreground">{categories.data?.length ?? 0} categories</p>
         </CardContent>
       </Card>
       <Card>
@@ -345,7 +344,7 @@ export function VendorCatalogForms() {
               <option value="">{t("primaryCategory")}</option>
               {flat.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <Input value={primaryCategoryId} onChange={(e) => setPrimaryCategoryId(e.target.value)} placeholder="…or paste category UUID" dir="ltr" aria-label="Category UUID" className="font-mono text-xs" />
+            <Input value={primaryCategoryId} onChange={(e) => setPrimaryCategoryId(e.target.value)} placeholder={t("catalogUuid")} dir="ltr" aria-label={t("categoryUuid")} className="font-mono text-xs" />
             <Button type="submit" loading={createProduct.isPending} disabled={createProduct.isPending || !prodName.trim() || !primaryCategoryId.trim()}>{t("newProduct")}</Button>
           </form>
         </CardContent>
@@ -355,10 +354,10 @@ export function VendorCatalogForms() {
         <CardContent>
           <div className="space-y-3">
             <select value={variantProductId} onChange={(e) => setVariantProductId(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" aria-label={t("newVariant")}>
-              <option value="">Product…</option>
+              <option value="">{t("productSelect")}</option>
               {(products.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
-            <Input value={variantProductId} onChange={(e) => setVariantProductId(e.target.value)} placeholder="…or paste product UUID" dir="ltr" aria-label="Product UUID" className="font-mono text-xs" />
+            <Input value={variantProductId} onChange={(e) => setVariantProductId(e.target.value)} placeholder={t("productPasteUuid")} dir="ltr" aria-label={t("productUuid")} className="font-mono text-xs" />
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} className="size-4 accent-primary" /> {t("isDefault")}</label>
             <div className="space-y-2"><Label htmlFor="values-json">{t("valuesJson")}</Label><Input id="values-json" dir="ltr" value={valuesJson} onChange={(e) => setValuesJson(e.target.value)} className="font-mono text-xs" /></div>
             <Button type="button" loading={createVariant.isPending} disabled={createVariant.isPending || !variantProductId.trim()} onClick={() => createVariant.mutate()}>{t("newVariant")}</Button>

@@ -120,12 +120,12 @@ export function SiteHeader() {
           <ThemeToggle />
           {isAuthenticated ? (
             <>
-              <Button asChild variant="ghost" size="icon" className={cn("relative", isRouteActive(pathname, `/${locale}/cart`) && "bg-accent text-foreground")} aria-label={t("cart")} aria-current={isRouteActive(pathname, `/${locale}/cart`) ? "page" : undefined}>
+              <Button asChild variant="ghost" size="icon" className={cn("relative hidden sm:inline-flex", isRouteActive(pathname, `/${locale}/cart`) && "bg-accent text-foreground")} aria-label={t("cart")} aria-current={isRouteActive(pathname, `/${locale}/cart`) ? "page" : undefined}>
                 <Link href={`/${locale}/cart`}>
                   <ShoppingCart className="size-5" aria-hidden />
                 </Link>
               </Button>
-              <Button asChild variant="ghost" size="icon" className={cn("relative", isRouteActive(pathname, `/${locale}/notifications`) && "bg-accent text-foreground")} aria-label={t("notifications")} aria-current={isRouteActive(pathname, `/${locale}/notifications`) ? "page" : undefined}>
+              <Button asChild variant="ghost" size="icon" className={cn("relative hidden sm:inline-flex", isRouteActive(pathname, `/${locale}/notifications`) && "bg-accent text-foreground")} aria-label={t("notifications")} aria-current={isRouteActive(pathname, `/${locale}/notifications`) ? "page" : undefined}>
                 <Link href={`/${locale}/notifications`}>
                   <Bell className="size-5" aria-hidden />
                   {(unread.data ?? 0) > 0 ? (

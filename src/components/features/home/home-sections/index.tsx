@@ -61,8 +61,8 @@ export function HomeHero() {
               <BadgeCheck className="size-5" aria-hidden />
             </span>
             <div>
-              <p className="text-sm font-semibold">{locale === "ar" ? "موردون موثّقون" : "Verified vendors"}</p>
-              <p className="text-xs text-muted-foreground">{locale === "ar" ? "عروض حقيقية من API" : "Real offers from the API"}</p>
+              <p className="text-sm font-semibold">{t("verifiedVendors")}</p>
+              <p className="text-xs text-muted-foreground">{t("realOffers")}</p>
             </div>
           </div>
         </Reveal>
@@ -105,7 +105,7 @@ export function HomeCategories() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-4 text-white">
                   <p className="font-semibold">{c.name}</p>
-                  <p className="text-xs opacity-80">{c.children?.length ?? 0} {locale === "ar" ? "تصنيف فرعي" : "subcategories"}</p>
+                  <p className="text-xs opacity-80">{t("subcategoriesCount", { count: c.children?.length ?? 0 })}</p>
                 </div>
               </div>
               <span className="sr-only">{i}</span>

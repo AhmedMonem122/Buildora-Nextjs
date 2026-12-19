@@ -41,8 +41,18 @@ export function EmptyState({ title, sub, action }: { title?: string; sub?: strin
   );
 }
 
+export function LoadingAnnouncement() {
+  const t = useTranslations("common");
+  return (
+    <span className="sr-only" role="status">
+      {t("loading")}
+    </span>
+  );
+}
+
 export function ErrorState({ onRetry, message }: { onRetry?: () => void; message?: string }) {
   const t = useTranslations("states");
+  const tc = useTranslations("common");
   return (
     <div role="alert" className="flex flex-col items-center justify-center rounded-xl border border-destructive/30 bg-destructive/5 px-6 py-12 text-center">
       <AlertTriangle className="mb-3 size-8 text-destructive" aria-hidden />
@@ -50,7 +60,7 @@ export function ErrorState({ onRetry, message }: { onRetry?: () => void; message
       <p className="mt-1 max-w-md text-sm text-muted-foreground">{message ?? t("errorSub")}</p>
       {onRetry ? (
         <Button type="button" variant="outline" className="mt-4" onClick={onRetry}>
-          {t("retry") ?? "Retry"}
+          {tc("retry")}
         </Button>
       ) : null}
     </div>

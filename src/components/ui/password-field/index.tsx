@@ -29,12 +29,11 @@ function PasswordInput({
       />
       <button
         type="button"
-        tabIndex={-1}
         onClick={() => setVisible((v) => !v)}
         aria-pressed={visible}
         aria-label={visible ? t("hidePassword") : t("showPassword")}
         title={visible ? t("hidePassword") : t("showPassword")}
-        className="absolute inset-y-0 end-0 inline-flex w-10 items-center justify-center rounded-e-md text-muted-foreground hover:text-foreground cursor-pointer"
+        className="absolute inset-y-0 end-0 inline-flex w-10 items-center justify-center rounded-e-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
       >
         {visible ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
       </button>

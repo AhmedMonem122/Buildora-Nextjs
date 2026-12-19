@@ -137,7 +137,7 @@ export function ProductBrowser({ searchQuery = "", initialCategory = "" }: { sea
           </select>
         </div>
         <Button type="button" variant="outline" onClick={() => { setQ(""); setCategory(""); setSort("name"); }} disabled={!hasFilters && sort === "name"}>
-          <X className="size-4" aria-hidden /> {tc("refresh")}
+          <X className="size-4" aria-hidden /> {t("clearFilters")}
         </Button>
       </div>
 

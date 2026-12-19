@@ -5,9 +5,9 @@ export default async function RfqPage({ params }: { params: Promise<{ locale: st
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "social" });
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+    <>
       <PageHeader title={t("rfqTitle")} />
       <RfqClient />
-    </div>
+    </>
   );
 }

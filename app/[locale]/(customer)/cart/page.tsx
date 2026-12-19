@@ -5,9 +5,9 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "cart" });
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+    <>
       <PageHeader title={t("title")} />
       <CartClient />
-    </div>
+    </>
   );
 }

@@ -7,7 +7,6 @@ import { Reveal } from "@/components/shared/gsap-reveal";
 export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "about" });
-  const isAr = locale === "ar";
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <Reveal>
@@ -35,7 +34,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       </Reveal>
       <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
         <ShieldCheck className="size-4 text-primary" aria-hidden />
-        {isAr ? "مشروع محفظة تجريبي — منتجات وموردون خياليون فقط." : "Demo portfolio project — fictional products and vendors only."}
+        {t("demoNote")}
       </p>
     </div>
   );

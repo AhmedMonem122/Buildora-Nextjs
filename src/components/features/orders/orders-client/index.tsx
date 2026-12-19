@@ -71,22 +71,22 @@ export function OrderDetail({ id }: { id: string }) {
   const cancel = useMutation({
     mutationFn: () => ordersApi.cancel(id),
     onSuccess: () => { toast.success(t("cancelled")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const pay = useMutation({
     mutationFn: () => paymentsApi.capture(id, `demo-${id}-${Date.now()}`),
     onSuccess: () => { toast.success(tCheckout("paid")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const refund = useMutation({
     mutationFn: () => paymentsApi.refund(id),
     onSuccess: () => { toast.success(t("refunded")); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
   const submitReview = useMutation({
     mutationFn: () => reviewsApi.create(reviewFor!, { rating, comment: comment || undefined }),
     onSuccess: () => { toast.success(ts("reviewSent")); setReviewFor(null); setComment(""); invalidate(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
 
   if (q.isPending) return <ListSkeleton rows={4} />;
@@ -167,7 +167,7 @@ export function OrderDetail({ id }: { id: string }) {
       ) : null}
 
       <Dialog open={reviewFor !== null} onOpenChange={(v) => !v && setReviewFor(null)}>
-        <DialogContent>
+        <DialogContent closeLabel={tc("close")}>
           <DialogHeader><DialogTitle>{ts("writeReview")}</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div>
@@ -185,7 +185,7 @@ export function OrderDetail({ id }: { id: string }) {
               <Textarea id="comment" value={comment} onChange={(e) => setComment(e.target.value)} rows={3} />
             </div>
             <Button type="button" className="w-full" loading={submitReview.isPending} disabled={submitReview.isPending} onClick={() => submitReview.mutate()}>
-              {ts("reviewSent") === "" ? "" : ts("writeReview")}
+              {ts("submitReview")}
             </Button>
           </div>
         </DialogContent>
