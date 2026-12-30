@@ -84,7 +84,8 @@
     "profile": "Profile & settings",
     "becomeVendor": "Sell on Buildora",
     "closeMenu": "Close menu",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "logout": "Log out"
   },
   "home": {
     "eyebrow": "Multi-vendor construction marketplace",

@@ -1,6 +1,6 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { ApiError, type ApiFailure } from "./errors";
-import { API_BASE_URL } from "@/lib/env";
+import { API_BASE_URL, API_UPSTREAM_URL } from "@/lib/env";
 import { tokenStore, SESSION_EXPIRED_EVENT } from "@/lib/auth/token-store";
 import type { RefreshResponse } from "@/types/domain";
 
@@ -92,6 +92,13 @@ http.interceptors.response.use(
     const status = error.response?.status ?? 0;
 
     if (status === 401 && config && !config._retried && !SKIP_REFRESH.some((s) => url.includes(s))) {
+      // Anonymous visitors have no session hint and no in-memory refresh token:
+      // skip the refresh round-trip entirely (no 401 storms / rate-limit spend).
+      if (!hasAuthenticatedHint() && !tokenStore.get().refreshToken) {
+        return Promise.reject(
+          new ApiError(status, error.response?.data?.error?.code ?? "UNAUTHORIZED", error.response?.data?.error?.message ?? "Authentication required."),
+        );
+      }
       config._retried = true;
       try {
         const newToken = await refreshSession();
@@ -141,7 +148,7 @@ export async function apiDelete<T>(url: string, body?: unknown): Promise<T> {
 
 /** Server-side fetch for public pages (no credentials). */
 export async function serverGet<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await fetch(`${API_UPSTREAM_URL}${path}`, {
     next: { revalidate: 60, tags: ["catalog"] },
     headers: { Accept: "application/json" },
   });

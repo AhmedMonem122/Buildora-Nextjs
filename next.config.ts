@@ -13,10 +13,11 @@ function originOf(value: string | undefined, fallback: string): string {
   }
 }
 
-const apiOrigin = originOf(
-  process.env.NEXT_PUBLIC_API_BASE_URL,
-  "https://buildora-nestjs-postegresql.vercel.app/api/v1",
+const apiUpstream = (
+  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ||
+  "https://buildora-nestjs-postegresql.vercel.app/api/v1"
 );
+const apiOrigin = originOf(apiUpstream, "https://buildora-nestjs-postegresql.vercel.app");
 const supabaseOrigin = originOf(process.env.NEXT_PUBLIC_SUPABASE_URL, "https://*.supabase.co");
 const supabaseWsOrigin = supabaseOrigin.replace(/^https:/, "wss:");
 
@@ -74,6 +75,16 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
     ],
+  },
+  async rewrites() {
+    // Same-origin API proxy: keeps the HttpOnly refresh cookie first-party and
+    // removes cross-site CORS from the browser path.
+    return [
+      {
+        source: "/api/v1/:path*",
+        destination: `${apiUpstream}/:path*`,
+      },
+    ];
   },
   async headers() {
     return [
