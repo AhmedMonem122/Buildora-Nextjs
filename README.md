@@ -52,6 +52,14 @@ npm run api:generate   # regenerate src/lib/api/openapi.d.ts from openapi.json
 - **Phone input:** country selector with flag and calling code, international formatting and E.164-based parsing via `libphonenumber-js`.
 - **Known backend limitations (honest UI):** no wishlist endpoint (omitted), vendor membership/team management is read-only in UI per backend rules.
 
+## Security
+
+- **Headers (`next.config.ts`):** strict `Content-Security-Policy` (same-origin by default; `connect-src` limited to the API origin + Supabase HTTPS/WSS; `frame-ancestors 'none'`; `object-src 'none'`; `base-uri`/`form-action 'self'`; `'unsafe-eval'` only in development), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy: same-origin`, `X-DNS-Prefetch-Control: off`, strict `Permissions-Policy`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Powered-By` disabled. Vercel adds HSTS with preload.
+- **Tokens:** access + CSRF tokens live in memory only (`src/lib/auth/token-store.ts`); refresh token is an HttpOnly/Secure/SameSite cookie scoped to the API auth path. No `localStorage`/`sessionStorage` credentials.
+- **Route protection:** `proxy.ts` uses a non-credential hint cookie only for optimistic redirects; the NestJS API remains the authorization authority. The `next` parameter is validated by an open-redirect guard before navigation.
+- **Forms:** React Hook Form + Zod client validation mirrors backend DTO rules; server errors are surfaced through the normalized `ApiError`, never raw HTML.
+- **Dependencies:** `npm audit --omit=dev` reports 0 vulnerabilities.
+
 ## Tests
 
 - Vitest + Testing Library: formatting, validation schemas, open-redirect guard, token store, password toggle, status badges, favicon/branding assets (48 tests).
