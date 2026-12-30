@@ -63,6 +63,16 @@ export function markAuthenticatedHint() {
   }
 }
 
+/**
+ * Non-credential hint cookie set after login. Anonymous visitors have no hint,
+ * so the auth bootstrap skips the silent refresh (avoids 401 noise and
+ * unnecessary pressure on the API's refresh rate limit).
+ */
+export function hasAuthenticatedHint(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.cookie.split("; ").includes("buildora_auth_hint=1");
+}
+
 http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = tokenStore.accessToken;
   if (token) config.headers.set("Authorization", `Bearer ${token}`);

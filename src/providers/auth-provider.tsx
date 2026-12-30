@@ -5,7 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { usersApi, authApi } from "@/lib/api/auth";
 import { tokenStore, SESSION_EXPIRED_EVENT } from "@/lib/auth/token-store";
-import { clearSessionSideEffects, refreshSession } from "@/lib/api/client";
+import { clearSessionSideEffects, hasAuthenticatedHint, refreshSession } from "@/lib/api/client";
 import type { PublicUser } from "@/types/domain";
 import { SUPER_ADMIN_ROLE } from "@/types/domain";
 
@@ -41,6 +41,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     queryKey: ["auth", "bootstrap"],
     queryFn: async () => {
       if (!tokenStore.accessToken) {
+        // No session hint cookie means this is an anonymous visitor: skip the
+        // silent refresh so we don't spend the API's refresh rate limit.
+        if (!hasAuthenticatedHint()) return null;
         try {
           await refreshSession();
         } catch {
