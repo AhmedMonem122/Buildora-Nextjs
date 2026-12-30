@@ -1,7 +1,7 @@
 import { apiGet, apiPost, apiPatch, apiDelete } from "./client";
 import type {
   AdminPlatformRole, AdminUserRoles, AdminUserRow, AppNotification, Conversation, Coupon,
-  Message, Participant, Review, RfqQuote, RfqRequest, Vendor, PaginatedMessages,
+  Message, MessagingContact, Participant, Review, RfqQuote, RfqRequest, StorageFile, Vendor, PaginatedMessages,
 } from "@/types/domain";
 
 export const messagingApi = {
@@ -10,8 +10,9 @@ export const messagingApi = {
     subject?: string;
     participants: { userId?: string; vendorId?: string }[];
   }) => apiPost<Conversation>("/conversations", { type: "DIRECT", ...input }),
+  contacts: () => apiGet<MessagingContact[]>("/conversations/contacts"),
   listConversations: () => apiGet<Conversation[]>("/conversations"),
-  getConversation: (id: string) => apiGet<Conversation>(`/conversations/${id}`),
+  getConversation: (id: string) => apiGet<{ conversation: Conversation; participants: Participant[] }>(`/conversations/${id}`),
   listMessages: (id: string, cursor?: string) => apiGet<PaginatedMessages>(`/conversations/${id}/messages`, { cursor }),
   sendMessage: (id: string, body: string) => apiPost<Message>(`/conversations/${id}/messages`, { body }),
   markRead: (id: string) => apiPost<unknown>(`/conversations/${id}/read`, {}),
@@ -74,7 +75,7 @@ export const contactApi = {
 };
 
 export const storageApi = {
-  upload: async (file: File): Promise<unknown> => {
+  upload: async (file: File): Promise<{ path: string }> => {
     const form = new FormData();
     form.append("file", file);
     const { http } = await import("./client");
@@ -83,6 +84,7 @@ export const storageApi = {
     });
     return res.data?.data;
   },
+  list: () => apiGet<StorageFile[]>("/storage/files"),
   signedUrl: (path: string) => apiGet<{ url: string }>("/storage/signed-url", { path }),
   remove: (path: string) => apiDelete<unknown>("/storage", { path }),
 };

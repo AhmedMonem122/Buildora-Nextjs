@@ -3,11 +3,12 @@ import * as React from "react";
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
-import { Building2, Menu, X, Search, UserRound, LogOut, ShoppingCart, ChevronDown, Bell } from "lucide-react";
+import { Building2, Menu, X, Search, LogOut, ShoppingCart, ChevronDown, Bell } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LocaleSwitcher, ThemeToggle } from "@/components/layout/header-controls";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { useAuth } from "@/providers/auth-provider";
 import { usePermission } from "@/hooks/use-permission";
 import { PLATFORM_ADMIN_VIEW } from "@/types/domain";
@@ -148,7 +149,12 @@ export function SiteHeader() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="gap-1">
-                    <UserRound className="size-4" aria-hidden />
+                    <UserAvatar
+                      avatarUrl={user?.avatarUrl}
+                      firstName={user?.firstName}
+                      lastName={user?.lastName}
+                      className="size-6 text-[11px]"
+                    />
                     <span className="hidden max-w-28 truncate sm:inline">{user ? `${user.firstName} ${user.lastName}` : t("account")}</span>
                     <ChevronDown className="size-3 opacity-60" aria-hidden />
                   </Button>

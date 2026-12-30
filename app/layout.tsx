@@ -2,6 +2,7 @@ import { Inter, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { headers } from "next/headers";
 import { isLocale, localeDir } from "@/i18n/routing";
 import { HtmlAttributes } from "@/components/layout/html-attributes";
+import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans-latin", display: "swap" });
 const arabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600", "700"], variable: "--font-sans-arabic", display: "swap" });

@@ -5,30 +5,75 @@ import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Send, Bell, CheckCheck, MessageSquare, FileText } from "lucide-react";
+import { Send, Bell, CheckCheck, MessageSquare, FileText, Store, Check, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card-badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { messagingApi, notificationsApi, rfqApi } from "@/lib/api/social";
 import { useAuth } from "@/providers/auth-provider";
 import { EmptyState, ErrorState, ListSkeleton, StatusBadge } from "@/components/shared/states";
-import { formatDateTime, intlLocale, truncateId } from "@/lib/utils";
+import { cn, formatDateTime, intlLocale, truncateId } from "@/lib/utils";
 import { subscribeBroadcast } from "@/lib/realtime";
 
-export function ConversationsList() {
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  return `${parts[0]?.[0] ?? ""}${parts.length > 1 ? parts[parts.length - 1]?.[0] ?? "" : ""}`.toUpperCase();
+}
+
+export function ConversationsList({ initialVendorId = "" }: { initialVendorId?: string }) {
   const t = useTranslations("social");
   const tc = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [open, setOpen] = React.useState(false);
-  const [participantId, setParticipantId] = React.useState("");
+  const [open, setOpen] = React.useState(Boolean(initialVendorId));
+  const [selectedKey, setSelectedKey] = React.useState(initialVendorId ? `vendor:${initialVendorId}` : "");
+  const [search, setSearch] = React.useState("");
   const [subject, setSubject] = React.useState("");
+
   const q = useQuery({ queryKey: ["conversations"], queryFn: () => messagingApi.listConversations() });
+  const contacts = useQuery({
+    queryKey: ["messaging", "contacts"],
+    queryFn: () => messagingApi.contacts(),
+    enabled: open,
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const filtered = React.useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const list = contacts.data ?? [];
+    if (!term) return list;
+    return list.filter(
+      (c) => c.name.toLowerCase().includes(term) || (c.subtitle ?? "").toLowerCase().includes(term),
+    );
+  }, [contacts.data, search]);
+
+  const selected = (contacts.data ?? []).find((c) => c.key === selectedKey) ?? null;
+
   const create = useMutation({
-    mutationFn: () => messagingApi.createConversation({ type: "DIRECT", subject: subject || undefined, participants: [{ userId: participantId }] }),
-    onSuccess: (c) => { toast.success(t("newConversation")); setOpen(false); void queryClient.invalidateQueries({ queryKey: ["conversations"] }); router.push(`/${locale}/messages/${c.id}`); },
+    mutationFn: () => {
+      if (!selected) throw new Error(t("chooseContact"));
+      const target = selected.vendorId
+        ? { vendorId: selected.vendorId }
+        : { userId: selected.userId ?? "" };
+      return messagingApi.createConversation({
+        type: "DIRECT",
+        subject: subject.trim() || undefined,
+        participants: [target],
+      });
+    },
+    onSuccess: (c) => {
+      toast.success(t("newConversation"));
+      setOpen(false);
+      setSelectedKey("");
+      setSubject("");
+      setSearch("");
+      void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+      router.push(`/${locale}/messages/${c.id}`);
+    },
     onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")),
   });
 
@@ -41,27 +86,105 @@ export function ConversationsList() {
         <EmptyState title={t("noConversations")} />
       ) : (
         <ul className="space-y-3">
-          {q.data.map((c) => (
-            <li key={c.id}>
-              <Link href={`/${locale}/messages/${c.id}`} className="flex items-center gap-3 rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
-                <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary"><MessageSquare className="size-5" aria-hidden /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{c.subject ?? truncateId(c.id)}</span>
-                  <span className="block text-xs text-muted-foreground">{c.type} · {formatDateTime(c.updatedAt ?? c.createdAt, intlLocale(locale))}</span>
-                </span>
-                {(c.unreadCount ?? 0) > 0 ? <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">{c.unreadCount} {t("unread")}</span> : null}
-              </Link>
-            </li>
-          ))}
+          {q.data.map((c) => {
+            const title = c.counterpartName ?? c.subject ?? t("conversation");
+            return (
+              <li key={c.id}>
+                <Link href={`/${locale}/messages/${c.id}`} className="flex items-center gap-3 rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary" aria-hidden>
+                    {c.counterpartKind === "vendor" ? <Store className="size-5" /> : initialsOf(title)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{title}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {c.counterpartKind === "vendor" ? `${t("contactVendor")} · ` : ""}
+                      {formatDateTime(c.updatedAt ?? c.createdAt, intlLocale(locale))}
+                    </span>
+                  </span>
+                  {(c.unreadCount ?? 0) > 0 ? <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">{c.unreadCount} {t("unread")}</span> : null}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setSearch("");
+        }}
+      >
         <DialogContent closeLabel={tc("close")}>
-          <DialogHeader><DialogTitle>{t("newConversation")}</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>{t("newConversation")}</DialogTitle>
+            <DialogDescription>{t("chooseContactSub")}</DialogDescription>
+          </DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-2"><Label htmlFor="participant">{t("participantId")}</Label><Input id="participant" dir="ltr" value={participantId} onChange={(e) => setParticipantId(e.target.value)} /></div>
-            <div className="space-y-2"><Label htmlFor="subject">{t("subjectOptional")}</Label><Input id="subject" value={subject} onChange={(e) => setSubject(e.target.value)} /></div>
-            <Button type="button" className="w-full" loading={create.isPending} disabled={create.isPending || !participantId.trim()} onClick={() => create.mutate()}>{t("newConversation")}</Button>
+            <div className="space-y-2">
+              <Label htmlFor="contact-search">{t("searchContacts")}</Label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input
+                  id="contact-search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t("searchContactsPlaceholder")}
+                  className="ps-9"
+                />
+              </div>
+            </div>
+            <div role="radiogroup" aria-label={t("chooseContact")} className="max-h-64 space-y-2 overflow-y-auto pe-1">
+              {contacts.isPending ? (
+                <ListSkeleton rows={3} />
+              ) : contacts.isError ? (
+                <ErrorState onRetry={() => void contacts.refetch()} />
+              ) : filtered.length === 0 ? (
+                <p className="rounded-lg border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
+                  {t("contactsEmpty")}
+                </p>
+              ) : (
+                filtered.map((c) => {
+                  const active = c.key === selectedKey;
+                  return (
+                    <button
+                      key={c.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setSelectedKey(c.key)}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center gap-3 rounded-xl border p-3 text-start transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        active && "border-primary bg-accent/60 ring-1 ring-primary",
+                      )}
+                    >
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary" aria-hidden>
+                        {c.kind === "vendor" ? <Store className="size-5" /> : initialsOf(c.name)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2">
+                          <span className="truncate text-sm font-medium">{c.name}</span>
+                          <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-secondary-foreground">
+                            {c.kind === "vendor" ? t("contactVendor") : t("contactCustomer")}
+                          </span>
+                        </span>
+                        {c.subtitle ? (
+                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">{c.subtitle}</span>
+                        ) : null}
+                      </span>
+                      {active ? <Check className="size-4 shrink-0 text-primary" aria-hidden /> : null}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="subject">{t("subjectOptional")}</Label>
+              <Input id="subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+            </div>
+            <Button type="button" className="w-full" loading={create.isPending} disabled={create.isPending || !selected} onClick={() => create.mutate()}>
+              {t("newConversation")}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -83,7 +206,7 @@ export function ConversationDetail({ id }: { id: string }) {
     queryFn: () => messagingApi.listMessages(id),
     refetchInterval: 15_000,
   });
-  const participants = useQuery({ queryKey: ["participants", id], queryFn: () => messagingApi.participants(id), retry: false });
+  const meta = useQuery({ queryKey: ["conversation", id], queryFn: () => messagingApi.getConversation(id), retry: false });
 
   // Realtime broadcast published by the NestJS API on `conversation:<id>`;
   // polling above keeps the thread fresh if Realtime is unavailable.
@@ -107,12 +230,30 @@ export function ConversationDetail({ id }: { id: string }) {
   if (messages.isPending) return <ListSkeleton rows={3} />;
   if (messages.isError) return <ErrorState onRetry={() => void messages.refetch()} />;
 
+  const conversation = meta.data?.conversation;
+  const counterpartTitle = conversation?.counterpartName ?? conversation?.subject ?? t("conversation");
+  const isVendor = conversation?.counterpartKind === "vendor";
+
   return (
     <div className="space-y-4">
       <Button asChild variant="ghost" size="sm"><Link href={`/${locale}/messages`}>← {t("conversations")}</Link></Button>
-      {participants.data?.length ? (
-        <p className="text-xs text-muted-foreground">{t("participantsCount", { count: participants.data.length })} · {participants.data.map((p) => truncateId(String(p.userId ?? ""))).join(", ")}</p>
-      ) : null}
+      <div className="flex items-center gap-3 rounded-xl border bg-card p-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary" aria-hidden>
+          {isVendor ? <Store className="size-5" /> : initialsOf(counterpartTitle)}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{counterpartTitle}</p>
+          <p className="text-xs text-muted-foreground">
+            {isVendor
+              ? t("contactVendor")
+              : conversation?.counterpartKind === "user"
+                ? t("contactCustomer")
+                : conversation?.type === "GROUP"
+                  ? t("groupConversation")
+                  : t("directConversation")}
+          </p>
+        </div>
+      </div>
       <div className="space-y-3" aria-live="polite">
         {(messages.data?.messages ?? []).length === 0 ? (
           <EmptyState title={t("noConversations")} />

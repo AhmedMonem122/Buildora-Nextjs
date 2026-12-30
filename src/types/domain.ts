@@ -314,6 +314,26 @@ export interface Conversation {
   unreadCount?: number;
   createdAt: string;
   updatedAt?: string;
+  counterpartName?: string | null;
+  counterpartKind?: "vendor" | "user" | null;
+  counterpartId?: string | null;
+}
+
+export interface MessagingContact {
+  key: string;
+  kind: "vendor" | "customer";
+  name: string;
+  subtitle?: string | null;
+  vendorId?: string | null;
+  userId?: string | null;
+}
+
+export interface StorageFile {
+  path: string;
+  name: string;
+  size: number;
+  mimetype: string | null;
+  updatedAt: string | null;
 }
 
 export interface Message {

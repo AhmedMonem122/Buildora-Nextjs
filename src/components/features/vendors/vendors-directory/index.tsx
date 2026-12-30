@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations, useLocale } from "next-intl";
-import { Store, ArrowRight, BadgeCheck, Package, Layers, Plus } from "lucide-react";
+import { Store, ArrowRight, BadgeCheck, Package, Layers, Plus, MessageSquare } from "lucide-react";
 import { catalogApi } from "@/lib/api/catalog";
 import type { PublicVendor } from "@/types/domain";
 import { Card } from "@/components/ui/card-badge";
@@ -51,15 +51,22 @@ export function VendorsDirectory({ initialVendors }: { initialVendors?: PublicVe
               </div>
             </div>
             {v.description ? <p className="mb-4 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{v.description}</p> : null}
-            <div className="mt-auto flex items-center justify-between gap-3 border-t pt-4">
+            <div className="mt-auto flex flex-col gap-3 border-t pt-4">
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Layers className="size-3.5" aria-hidden /> {t("offers", { count: v.offerCount })}
               </span>
-              <Button asChild variant="outline" size="sm">
-                <Link href={`/${locale}/products?vendor=${encodeURIComponent(v.slug)}`}>
-                  {t("viewProducts")} <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden />
-                </Link>
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline" size="sm" className="flex-1">
+                  <Link href={`/${locale}/products?vendor=${encodeURIComponent(v.slug)}`}>
+                    {t("viewProducts")} <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden />
+                  </Link>
+                </Button>
+                <Button asChild variant="secondary" size="sm" className="flex-1">
+                  <Link href={`/${locale}/messages?vendor=${encodeURIComponent(v.id)}`}>
+                    <MessageSquare className="size-4" aria-hidden /> {t("message")}
+                  </Link>
+                </Button>
+              </div>
             </div>
           </Card>
         ))}

@@ -1,11 +1,13 @@
 "use client";
 import * as React from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Upload, FileText, Download, Trash2, Copy, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/shared/states";
+import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
 import { storageApi } from "@/lib/api/social";
+import type { StorageFile } from "@/types/domain";
 
 export interface UploadedFile {
   path: string;
@@ -18,29 +20,50 @@ const ACCEPT: Record<string, string[]> = {
   all: ["image/png", "image/jpeg", "image/webp", "application/pdf", "text/plain"],
 };
 
+function formatSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 /**
  * Real file upload through the backend storage workflow.
  * The backend validates MIME type, size, ownership and stores the file privately.
- * Files are never sent to a third party from the browser and the service-role key
- * stays on the server.
+ * The list is loaded from Supabase Storage (via `GET /storage/files`) so it
+ * survives reloads and deletions actually remove the stored object.
  */
 export function FileUpload({
   kind = "all",
   maxSizeMb = 10,
   title,
+  excludePaths = [],
 }: {
   kind?: keyof typeof ACCEPT;
   maxSizeMb?: number;
   title?: string;
+  excludePaths?: string[];
 }) {
   const t = useTranslations("storage");
+  const queryClient = useQueryClient();
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const [files, setFiles] = React.useState<UploadedFile[]>([]);
   const [busy, setBusy] = React.useState(false);
+  const [removing, setRemoving] = React.useState<string | null>(null);
   const [links, setLinks] = React.useState<Record<string, string>>({});
   const [error, setError] = React.useState<string | null>(null);
 
   const accepted = ACCEPT[kind] ?? ACCEPT.all;
+
+  const filesQuery = useQuery({
+    queryKey: ["storage", "files"],
+    queryFn: () => storageApi.list(),
+    retry: false,
+  });
+  const files: StorageFile[] = (filesQuery.data ?? []).filter(
+    (f) => !excludePaths.includes(f.path),
+  );
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["storage", "files"] });
 
   const pick = () => inputRef.current?.click();
 
@@ -59,10 +82,10 @@ export function FileUpload({
     }
     setBusy(true);
     try {
-      const result = (await storageApi.upload(file)) as { path?: string } | undefined;
+      const result = await storageApi.upload(file);
       if (!result?.path) throw new Error(t("uploadFailed"));
-      setFiles((prev) => [{ path: result.path as string, name: file.name }, ...prev]);
       toast.success(t("uploaded"));
+      await refresh();
     } catch (e) {
       const msg = e instanceof Error ? e.message : t("uploadFailed");
       setError(msg);
@@ -85,17 +108,20 @@ export function FileUpload({
   };
 
   const remove = async (path: string) => {
+    setRemoving(path);
     try {
       await storageApi.remove(path);
-      setFiles((prev) => prev.filter((f) => f.path !== path));
       setLinks((prev) => {
         const next = { ...prev };
         delete next[path];
         return next;
       });
-      toast.success(t("delete"));
+      toast.success(t("deleted"));
+      await refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("uploadFailed"));
+    } finally {
+      setRemoving(null);
     }
   };
 
@@ -140,7 +166,11 @@ export function FileUpload({
         </p>
       ) : null}
 
-      {files.length === 0 ? (
+      {filesQuery.isPending ? (
+        <ListSkeleton rows={2} />
+      ) : filesQuery.isError ? (
+        <ErrorState onRetry={() => void filesQuery.refetch()} />
+      ) : files.length === 0 ? (
         <EmptyState title={t("noFiles")} />
       ) : (
         <ul className="space-y-2">
@@ -148,14 +178,27 @@ export function FileUpload({
             <li key={f.path} className="rounded-xl border bg-card p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <FileText className="size-4 shrink-0 text-primary" aria-hidden />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">{f.name}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{f.name}</span>
+                  {f.size > 0 ? (
+                    <span className="block text-xs text-muted-foreground">{formatSize(f.size)}</span>
+                  ) : null}
+                </span>
                 <Button type="button" variant="outline" size="sm" onClick={() => void getLink(f.path)}>
                   <Download className="size-4" aria-hidden /> {t("signedUrl")}
                 </Button>
                 <Button type="button" variant="ghost" size="icon" aria-label={t("copy")} onClick={() => void copyPath(f.path)}>
                   <Copy className="size-4" aria-hidden />
                 </Button>
-                <Button type="button" variant="ghost" size="icon" aria-label={t("delete")} onClick={() => void remove(f.path)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("delete")}
+                  aria-busy={removing === f.path || undefined}
+                  disabled={removing === f.path}
+                  onClick={() => void remove(f.path)}
+                >
                   <Trash2 className="size-4 text-destructive" aria-hidden />
                 </Button>
               </div>

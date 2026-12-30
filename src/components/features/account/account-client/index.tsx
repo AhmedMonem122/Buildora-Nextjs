@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ShieldCheck, ShieldAlert, LogOut, Trash2, KeyRound } from "lucide-react";
+import { ShieldCheck, ShieldAlert, LogOut, Trash2, KeyRound, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -18,9 +18,13 @@ import { useAuth } from "@/providers/auth-provider";
 import { changePasswordSchema } from "@/lib/validations/schemas";
 import { FormSkeleton, ErrorState, StatusBadge } from "@/components/shared/states";
 import { formatDate, intlLocale } from "@/lib/utils";
-import { reviewsApi } from "@/lib/api/social";
+import { reviewsApi, storageApi } from "@/lib/api/social";
 import { FileUpload } from "@/components/shared/file-upload";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import * as z from "zod";
+
+const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const AVATAR_MAX_MB = 5;
 
 export function AccountClient() {
   const t = useTranslations("account");
@@ -34,12 +38,34 @@ export function AccountClient() {
   const tsocial = useTranslations("social");
   const [confirmDeactivate, setConfirmDeactivate] = React.useState(false);
   const [deactivatePassword, setDeactivatePassword] = React.useState("");
+  const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
+  const [avatarRemoved, setAvatarRemoved] = React.useState(false);
+  const avatarInputRef = React.useRef<HTMLInputElement>(null);
+  const avatarPreviewRef = React.useRef<string | null>(null);
 
   const me = useQuery({ queryKey: ["me"], queryFn: () => usersApi.me() });
   const reviews = useQuery({ queryKey: ["reviews", "mine"], queryFn: () => reviewsApi.mine(), retry: false });
 
-  const profileForm = useForm<{ firstName: string; lastName: string; phone: string; avatarUrl: string }>({
-    defaultValues: { firstName: "", lastName: "", phone: "", avatarUrl: "" },
+  const existingAvatar =
+    typeof me.data?.user?.avatarUrl === "string" ? me.data.user.avatarUrl : "";
+
+  const setPreviewFile = (file: File | null) => {
+    if (avatarPreviewRef.current) URL.revokeObjectURL(avatarPreviewRef.current);
+    const url = file ? URL.createObjectURL(file) : null;
+    avatarPreviewRef.current = url;
+    setAvatarPreview(url);
+    setAvatarFile(file);
+  };
+  React.useEffect(
+    () => () => {
+      if (avatarPreviewRef.current) URL.revokeObjectURL(avatarPreviewRef.current);
+    },
+    [],
+  );
+
+  const profileForm = useForm<{ firstName: string; lastName: string; phone: string }>({
+    defaultValues: { firstName: "", lastName: "", phone: "" },
   });
   React.useEffect(() => {
     if (me.data?.user) {
@@ -47,17 +73,62 @@ export function AccountClient() {
         firstName: me.data.user.firstName,
         lastName: me.data.user.lastName,
         phone: typeof me.data.user.phone === "string" ? me.data.user.phone : "",
-        avatarUrl: typeof me.data.user.avatarUrl === "string" ? me.data.user.avatarUrl : "",
       });
     }
   }, [me.data, profileForm]);
 
+  const onAvatarFile = (file: File | undefined) => {
+    if (!file) return;
+    if (!AVATAR_TYPES.includes(file.type)) {
+      toast.error(t("avatarTypeInvalid"));
+      return;
+    }
+    if (file.size > AVATAR_MAX_MB * 1024 * 1024) {
+      toast.error(t("avatarTooLarge"));
+      return;
+    }
+    setPreviewFile(file);
+    setAvatarRemoved(false);
+    if (avatarInputRef.current) avatarInputRef.current.value = "";
+  };
+
   const saveProfile = useMutation({
-    mutationFn: (v: { firstName: string; lastName: string; phone: string; avatarUrl: string }) =>
-      usersApi.update({ firstName: v.firstName, lastName: v.lastName, phone: v.phone || null, avatarUrl: v.avatarUrl || null }),
+    mutationFn: async (v: { firstName: string; lastName: string; phone: string }) => {
+      // The avatar file is uploaded first; the profile update stores its storage path.
+      // If the update fails, the freshly uploaded object is removed again so no
+      // orphaned file is left behind in Supabase Storage.
+      let nextAvatar: string | null = avatarRemoved ? null : existingAvatar || null;
+      let uploadedPath: string | null = null;
+      if (avatarFile) {
+        const uploaded = await storageApi.upload(avatarFile);
+        uploadedPath = uploaded.path;
+        nextAvatar = uploaded.path;
+      }
+      try {
+        return await usersApi.update({
+          firstName: v.firstName,
+          lastName: v.lastName,
+          phone: v.phone || null,
+          avatarUrl: nextAvatar,
+        });
+      } catch (error) {
+        if (uploadedPath) {
+          try {
+            await storageApi.remove(uploadedPath);
+          } catch {
+            // best-effort cleanup; the original error is more important
+          }
+        }
+        throw error;
+      }
+    },
     onSuccess: () => {
       toast.success(t("profileSaved"));
+      setPreviewFile(null);
+      setAvatarRemoved(false);
       void queryClient.invalidateQueries({ queryKey: ["me"] });
+      void queryClient.invalidateQueries({ queryKey: ["avatar-url"] });
+      void queryClient.invalidateQueries({ queryKey: ["storage", "files"] });
       refetchUser();
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : t("saveFailed")),
@@ -113,14 +184,19 @@ export function AccountClient() {
     );
 
   const user = me.data?.user;
+  const displayedAvatar = avatarPreview ?? (avatarRemoved ? "" : existingAvatar);
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 font-bold text-primary" aria-hidden>
-              {user.firstName?.[0]}{user.lastName?.[0]}
-            </span>
+            <UserAvatar
+              avatarUrl={displayedAvatar}
+              firstName={user.firstName}
+              lastName={user.lastName}
+              className="size-12"
+              label={t("avatar")}
+            />
             <div>
               <CardTitle className="text-xl">{user.firstName} {user.lastName}</CardTitle>
               <CardDescription>{user.email} · {formatDate(user.createdAt, intl)}</CardDescription>
@@ -149,9 +225,54 @@ export function AccountClient() {
                 render={({ field }) => <PhoneInput id="phone" autoComplete="tel" {...field} />}
               />
             </Field>
-            <Field id="avatarUrl" label={t("avatarUrl")}>
-              <Input id="avatarUrl" type="url" dir="ltr" {...profileForm.register("avatarUrl")} />
-            </Field>
+            <div className="flex flex-col gap-4 rounded-xl border bg-muted/30 p-4 sm:col-span-2 sm:flex-row sm:items-center">
+              <UserAvatar
+                avatarUrl={displayedAvatar}
+                firstName={user.firstName}
+                lastName={user.lastName}
+                className="size-20 text-2xl"
+                label={t("avatar")}
+              />
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="text-sm font-medium">{t("avatar")}</p>
+                <p className="text-xs text-muted-foreground">{t("avatarHint")}</p>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    ref={avatarInputRef}
+                    id="avatar"
+                    type="file"
+                    accept={AVATAR_TYPES.join(",")}
+                    className="sr-only"
+                    aria-label={t("uploadPhoto")}
+                    onChange={(e) => onAvatarFile(e.target.files?.[0])}
+                    data-testid="avatar-input"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => avatarInputRef.current?.click()}
+                    disabled={saveProfile.isPending}
+                  >
+                    <Camera className="size-4" aria-hidden /> {avatarPreview ? t("changePhoto") : t("uploadPhoto")}
+                  </Button>
+                  {avatarPreview || (!avatarRemoved && existingAvatar) ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setPreviewFile(null);
+                        setAvatarRemoved(true);
+                      }}
+                      disabled={saveProfile.isPending}
+                    >
+                      <Trash2 className="size-4 text-destructive" aria-hidden /> {t("removePhoto")}
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            </div>
             <div className="sm:col-span-2">
               <Button type="submit" loading={saveProfile.isPending} disabled={saveProfile.isPending}>{saveProfile.isPending ? tc("saving") : t("saveProfile")}</Button>
             </div>
@@ -209,7 +330,7 @@ export function AccountClient() {
           <CardDescription>{t("filesSub")}</CardDescription>
         </CardHeader>
         <CardContent>
-          <FileUpload kind="all" maxSizeMb={10} />
+          <FileUpload kind="all" maxSizeMb={10} excludePaths={existingAvatar ? [existingAvatar] : []} />
         </CardContent>
       </Card>
 

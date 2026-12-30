@@ -1,8 +1,10 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { ErrorView } from "@/components/features/errors/error-view";
 
-export default async function NotFoundPage({ params }: { params: Promise<{ locale: string }> }) {
-  const locale = (await params).locale;
+export default async function NotFoundPage() {
+  // The locale comes from the next-intl request config: segment not-found
+  // boundaries are not guaranteed to receive route params (see Next docs).
+  const locale = await getLocale();
   const safe = locale === "ar" ? "ar" : "en";
   const t = await getTranslations({ locale: safe, namespace: "states" });
   return (

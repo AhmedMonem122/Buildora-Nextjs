@@ -169,7 +169,6 @@
     "security": "Security",
     "danger": "Danger zone",
     "phone": "Phone",
-    "avatarUrl": "Avatar URL",
     "status": "Account status",
     "verified": "Email verified",
     "unverified": "Email not verified",
@@ -183,7 +182,14 @@
     "deactivated": "Account deactivated.",
     "files": "Files & documents",
     "filesSub": "Upload private files through the secure backend storage workflow.",
-    "saveFailed": "Could not save the profile."
+    "saveFailed": "Could not save the profile.",
+    "avatar": "Avatar",
+    "avatarHint": "PNG, JPG or WebP up to 5 MB. The photo is uploaded to private storage when you save your profile; the previous photo is removed automatically.",
+    "uploadPhoto": "Upload photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "avatarTypeInvalid": "Choose a PNG, JPG or WebP image.",
+    "avatarTooLarge": "The image must be 5 MB or smaller."
   },
   "catalog": {
     "title": "Products",
@@ -405,7 +411,6 @@
     "conversations": "Conversations",
     "noConversations": "No conversations yet",
     "newConversation": "New conversation",
-    "participantId": "Participant user ID",
     "subjectOptional": "Subject (optional)",
     "send": "Send message",
     "typeMessage": "Write a message…",
@@ -440,7 +445,17 @@
     "quotesCount": "{count} quotations",
     "vendorLabel": "Vendor",
     "priceLabel": "Price",
-    "statusLabel": "Status"
+    "statusLabel": "Status",
+    "conversation": "Conversation",
+    "chooseContact": "Choose a contact",
+    "chooseContactSub": "Pick a vendor, or a customer you have done business with. No IDs to copy.",
+    "searchContacts": "Search contacts",
+    "searchContactsPlaceholder": "Search by name…",
+    "contactsEmpty": "No contacts available yet",
+    "contactVendor": "Vendor",
+    "contactCustomer": "Customer",
+    "directConversation": "Direct message",
+    "groupConversation": "Group conversation"
   },
   "states": {
     "emptyTitle": "Nothing here yet",
@@ -497,7 +512,8 @@
     "empty": "No verified vendors yet",
     "emptySub": "Verified vendors will appear here as soon as their offers go live.",
     "cta": "Become a vendor",
-    "ctaSub": "Join the marketplace and reach contractors and homeowners across the region."
+    "ctaSub": "Join the marketplace and reach contractors and homeowners across the region.",
+    "message": "Message"
   },
   "about": {
     "title": "About Buildora",
@@ -555,7 +571,7 @@
     "upload": "Upload file",
     "signedUrl": "Get download link",
     "delete": "Delete file",
-    "note": "Private, user-scoped storage via the backend signed-URL flow.",
+    "note": "Private, user-scoped storage via the backend signed-URL flow. Deleting a file removes it from Supabase Storage.",
     "limitsNote": "Images (PNG, JPEG, WebP), PDF or plain text. Maximum 10 MB per file. Images for avatars: maximum 5 MB.",
     "chooseFile": "Choose file",
     "uploading": "Uploading…",
@@ -568,7 +584,8 @@
     "copied": "Path copied.",
     "downloadReady": "Download link ready.",
     "link": "Link",
-    "noFiles": "No files uploaded in this session.",
-    "remove": "Remove"
+    "noFiles": "No files uploaded yet.",
+    "remove": "Remove",
+    "deleted": "File deleted."
   }
 }
