@@ -4,15 +4,22 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations, useLocale } from "next-intl";
 import { Store, ArrowRight, BadgeCheck, Package, Layers, Plus } from "lucide-react";
 import { catalogApi } from "@/lib/api/catalog";
+import type { PublicVendor } from "@/types/domain";
 import { Card } from "@/components/ui/card-badge";
 import { Button } from "@/components/ui/button";
 import { GridSkeleton, EmptyState, ErrorState } from "@/components/shared/states";
 import { Reveal } from "@/components/shared/gsap-reveal";
 
-export function VendorsDirectory() {
+export function VendorsDirectory({ initialVendors }: { initialVendors?: PublicVendor[] }) {
   const t = useTranslations("vendors");
   const locale = useLocale();
-  const q = useQuery({ queryKey: ["vendors", "public"], queryFn: () => catalogApi.publicVendors(), staleTime: 60_000, retry: false });
+  const q = useQuery({
+    queryKey: ["vendors", "public"],
+    queryFn: () => catalogApi.publicVendors(),
+    initialData: initialVendors,
+    staleTime: 60_000,
+    retry: false,
+  });
 
   if (q.isPending) return <GridSkeleton count={6} />;
   if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;

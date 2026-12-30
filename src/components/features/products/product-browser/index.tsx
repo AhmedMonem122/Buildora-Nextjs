@@ -42,7 +42,19 @@ export function toProductCardModel(p: PublicProduct): ProductWithOffers {
   };
 }
 
-export function ProductBrowser({ searchQuery = "", initialCategory = "", initialVendor = "" }: { searchQuery?: string; initialCategory?: string; initialVendor?: string }) {
+export function ProductBrowser({
+  searchQuery = "",
+  initialCategory = "",
+  initialVendor = "",
+  initialProducts,
+  initialCategories,
+}: {
+  searchQuery?: string;
+  initialCategory?: string;
+  initialVendor?: string;
+  initialProducts?: PublicProduct[];
+  initialCategories?: PublicCategoryNode[];
+}) {
   const t = useTranslations("catalog");
   const tc = useTranslations("common");
   const tNav = useTranslations("nav");
@@ -54,10 +66,16 @@ export function ProductBrowser({ searchQuery = "", initialCategory = "", initial
   const [sort, setSort] = React.useState<"name" | "price-asc" | "price-desc">("name");
   const [vendor, setVendor] = React.useState(initialVendor);
 
-  const categories = useQuery({ queryKey: ["categories", "public"], queryFn: () => catalogApi.publicCategories(), staleTime: 60_000 });
+  const categories = useQuery({
+    queryKey: ["categories", "public"],
+    queryFn: () => catalogApi.publicCategories(),
+    initialData: initialCategories,
+    staleTime: 60_000,
+  });
   const products = useQuery({
     queryKey: ["products", "public"],
     queryFn: () => catalogApi.publicProducts(),
+    initialData: initialProducts,
     staleTime: 30_000,
     retry: false,
   });
