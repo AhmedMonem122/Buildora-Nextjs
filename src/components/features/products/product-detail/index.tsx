@@ -13,7 +13,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { ErrorState, FormSkeleton, StatusBadge } from "@/components/shared/states";
 import { formatMoney, intlLocale } from "@/lib/utils";
 import { fallbackImage } from "@/components/features/products/product-card";
-import type { PublicOffer } from "@/types/domain";
+import type { PublicOffer, PublicProduct } from "@/types/domain";
 import { Reveal } from "@/components/shared/gsap-reveal";
 import Image from "next/image";
 import Link from "next/link";
@@ -86,7 +86,7 @@ function OfferRow({
   );
 }
 
-export function ProductDetailClient({ productId }: { productId: string }) {
+export function ProductDetailClient({ productId, initialProduct }: { productId: string; initialProduct?: PublicProduct }) {
   const t = useTranslations("catalog");
   const locale = useLocale();
   const router = useRouter();
@@ -94,7 +94,12 @@ export function ProductDetailClient({ productId }: { productId: string }) {
   const { isAuthenticated } = useAuth();
   const [quantities, setQuantities] = React.useState<Record<string, number>>({});
 
-  const product = useQuery({ queryKey: ["marketplace-product", productId], queryFn: () => catalogApi.publicProduct(productId), retry: false });
+  const product = useQuery({
+    queryKey: ["marketplace-product", productId],
+    queryFn: () => catalogApi.publicProduct(productId),
+    initialData: initialProduct,
+    retry: false,
+  });
   const add = useMutation({
     mutationFn: ({ listingId, quantity }: { listingId: string; quantity: number }) => cartApi.add(listingId, quantity),
     onSuccess: () => {
