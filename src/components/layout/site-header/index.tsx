@@ -15,6 +15,7 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
 } from "@/components/ui/dropdown";
 import { notificationsApi } from "@/lib/api/social";
+import { subscribeBroadcast } from "@/lib/realtime";
 import { useQuery } from "@tanstack/react-query";
 import { isRouteActive } from "@/lib/routing/active-route";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,14 @@ export function SiteHeader() {
     staleTime: 30_000,
   });
 
+  React.useEffect(() => {
+    if (!isAuthenticated || !user?.id) return;
+    return subscribeBroadcast(`user:${user.id}`, "notification.created", () => {
+      void unread.refetch();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, user?.id]);
+
   // Close the mobile menu on any route change (link click, back button, redirect).
   const [menuPath, setMenuPath] = React.useState(pathname);
   if (menuPath !== pathname) {
@@ -52,13 +61,14 @@ export function SiteHeader() {
     { href: `/${locale}`, label: t("home") },
     { href: `/${locale}/products`, label: t("products") },
     { href: `/${locale}/categories`, label: t("categories") },
-    { href: `/${locale}/services`, label: t("services") },
+    { href: `/${locale}/vendors`, label: t("vendors") },
     { href: `/${locale}/about`, label: t("about") },
     { href: `/${locale}/contact`, label: t("contact") },
   ];
   const accountLinks = [
     { href: `/${locale}/products`, label: t("products") },
     { href: `/${locale}/categories`, label: t("categories") },
+    { href: `/${locale}/vendors`, label: t("vendors") },
     { href: `/${locale}/orders`, label: t("orders") },
     { href: `/${locale}/messages`, label: t("messages") },
   ];

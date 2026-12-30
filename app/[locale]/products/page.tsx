@@ -14,7 +14,7 @@ export default async function ProductsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ category?: string; q?: string }>;
+  searchParams: Promise<{ category?: string; q?: string; vendor?: string }>;
 }) {
   const { locale } = await params;
   const sp = await searchParams;
@@ -22,7 +22,7 @@ export default async function ProductsPage({
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <PageHeader title={t("title")} sub={t("noProductsPublicSub")} />
-      <ProductBrowser key={`${sp.q ?? ""}|${sp.category ?? ""}`} searchQuery={sp.q ?? ""} initialCategory={sp.category ?? ""} />
+      <ProductBrowser key={`${sp.q ?? ""}|${sp.category ?? ""}|${sp.vendor ?? ""}`} searchQuery={sp.q ?? ""} initialCategory={sp.category ?? ""} initialVendor={sp.vendor ?? ""} />
     </div>
   );
 }

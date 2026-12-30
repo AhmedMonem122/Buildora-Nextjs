@@ -15,6 +15,19 @@ import { Reveal } from "@/components/shared/gsap-reveal";
 export function HomeHero() {
   const t = useTranslations("home");
   const locale = useLocale();
+  const productsQ = useQuery({ queryKey: ["products", "public"], queryFn: () => catalogApi.publicProducts(), staleTime: 60_000, retry: false });
+  const categoriesQ = useQuery({ queryKey: ["categories", "public"], queryFn: () => catalogApi.publicCategories(), staleTime: 60_000, retry: false });
+  const vendorCount = productsQ.data
+    ? new Set(productsQ.data.flatMap((p) => p.offers.map((o) => o.vendorId))).size
+    : undefined;
+  const categoryCount = categoriesQ.data
+    ? categoriesQ.data.reduce((total, root) => total + 1 + (root.children?.length ?? 0), 0)
+    : undefined;
+  const stats = [
+    { v: vendorCount === undefined ? "…" : String(vendorCount), l: t("statsVendors") },
+    { v: categoryCount === undefined ? "…" : String(categoryCount), l: t("statsProducts") },
+    { v: "24h", l: t("statsSupport") },
+  ];
   return (
     <section className="hero-texture border-b bg-muted/30">
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-24">
@@ -33,11 +46,7 @@ export function HomeHero() {
             </Button>
           </div>
           <dl className="mt-10 grid grid-cols-3 gap-4 border-t pt-6">
-            {[
-              { v: "120+", l: t("statsVendors") },
-              { v: "4.8k", l: t("statsProducts") },
-              { v: "24h", l: t("statsSupport") },
-            ].map((s) => (
+            {stats.map((s) => (
               <div key={s.l}>
                 <dt className="text-xs text-muted-foreground">{s.l}</dt>
                 <dd className="text-2xl font-bold">{s.v}</dd>
@@ -56,7 +65,7 @@ export function HomeHero() {
               className="object-cover"
             />
           </div>
-          <div className="absolute -bottom-5 start-4 flex items-center gap-3 rounded-xl border bg-card p-3 pe-5 shadow-lg sm:start-8">
+          <Link href={`/${locale}/vendors`} className="absolute -bottom-5 start-4 flex items-center gap-3 rounded-xl border bg-card p-3 pe-5 shadow-lg transition-shadow hover:shadow-xl sm:start-8">
             <span className="flex size-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
               <BadgeCheck className="size-5" aria-hidden />
             </span>
@@ -64,7 +73,7 @@ export function HomeHero() {
               <p className="text-sm font-semibold">{t("verifiedVendors")}</p>
               <p className="text-xs text-muted-foreground">{t("realOffers")}</p>
             </div>
-          </div>
+          </Link>
         </Reveal>
       </div>
     </section>

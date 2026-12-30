@@ -156,6 +156,26 @@ export interface Vendor {
   createdAt: string;
 }
 
+/** GET /vendors/mine — vendor organizations the current user belongs to. */
+export interface VendorMembershipSummary {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  status: "PENDING" | "ACTIVE" | "SUSPENDED" | "INACTIVE";
+  roles: { key: string; name: string; isOwner: boolean }[];
+}
+
+/** GET /marketplace/vendors — public directory card. */
+export interface PublicVendor {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  productCount: number;
+  offerCount: number;
+}
+
 export interface VendorListing {
   id: string;
   vendorId: string;

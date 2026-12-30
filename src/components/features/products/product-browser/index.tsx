@@ -42,7 +42,7 @@ export function toProductCardModel(p: PublicProduct): ProductWithOffers {
   };
 }
 
-export function ProductBrowser({ searchQuery = "", initialCategory = "" }: { searchQuery?: string; initialCategory?: string }) {
+export function ProductBrowser({ searchQuery = "", initialCategory = "", initialVendor = "" }: { searchQuery?: string; initialCategory?: string; initialVendor?: string }) {
   const t = useTranslations("catalog");
   const tc = useTranslations("common");
   const tNav = useTranslations("nav");
@@ -52,6 +52,7 @@ export function ProductBrowser({ searchQuery = "", initialCategory = "" }: { sea
   const [q, setQ] = React.useState(searchQuery);
   const [category, setCategory] = React.useState(initialCategory);
   const [sort, setSort] = React.useState<"name" | "price-asc" | "price-desc">("name");
+  const [vendor, setVendor] = React.useState(initialVendor);
 
   const categories = useQuery({ queryKey: ["categories", "public"], queryFn: () => catalogApi.publicCategories(), staleTime: 60_000 });
   const products = useQuery({
@@ -75,7 +76,16 @@ export function ProductBrowser({ searchQuery = "", initialCategory = "" }: { sea
   });
 
   const flat = React.useMemo(() => flattenCategories(categories.data ?? []), [categories.data]);
-  const all = React.useMemo(() => ((products.data ?? []) as PublicProduct[]).map(toProductCardModel), [products.data]);
+  const raw = React.useMemo(() => (products.data ?? []) as PublicProduct[], [products.data]);
+  const vendorOptions = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of raw) for (const o of p.offers) if (!map.has(o.vendorSlug)) map.set(o.vendorSlug, o.vendorName);
+    return [...map.entries()].map(([slug, name]) => ({ slug, name })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [raw]);
+  const all = React.useMemo(
+    () => raw.filter((p) => !vendor || p.offers.some((o) => o.vendorSlug === vendor)).map(toProductCardModel),
+    [raw, vendor],
+  );
   const filtered = React.useMemo(() => {
     const needle = q.trim().toLowerCase();
     const rows = all.filter((p) => {
@@ -91,11 +101,11 @@ export function ProductBrowser({ searchQuery = "", initialCategory = "" }: { sea
     return [...rows].sort((a, b) => (sort === "price-asc" ? priceOf(a) - priceOf(b) : priceOf(b) - priceOf(a)));
   }, [all, q, category, sort]);
 
-  const hasFilters = Boolean(q.trim() || category);
+  const hasFilters = Boolean(q.trim() || category || vendor);
 
   return (
     <div>
-      <div className="mb-6 grid gap-3 rounded-2xl border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto] lg:items-end">
+      <div className="mb-6 grid gap-3 rounded-2xl border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto] lg:items-end">
         <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
           <label htmlFor="product-search" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {tc("search")}
@@ -122,6 +132,22 @@ export function ProductBrowser({ searchQuery = "", initialCategory = "" }: { sea
           </select>
         </div>
         <div className="space-y-1.5">
+          <label htmlFor="vendor-filter" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {t("filterVendor")}
+          </label>
+          <select
+            id="vendor-filter"
+            value={vendor}
+            onChange={(e) => setVendor(e.target.value)}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm lg:w-48"
+          >
+            <option value="">{t("allVendors")}</option>
+            {vendorOptions.map((v) => (
+              <option key={v.slug} value={v.slug}>{v.name}</option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
           <label htmlFor="sort-filter" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {t("sortBy")}
           </label>
@@ -136,7 +162,7 @@ export function ProductBrowser({ searchQuery = "", initialCategory = "" }: { sea
             <option value="price-desc">{t("sortPriceDesc")}</option>
           </select>
         </div>
-        <Button type="button" variant="outline" onClick={() => { setQ(""); setCategory(""); setSort("name"); }} disabled={!hasFilters && sort === "name"}>
+        <Button type="button" variant="outline" onClick={() => { setQ(""); setCategory(""); setVendor(""); setSort("name"); }} disabled={!hasFilters && sort === "name"}>
           <X className="size-4" aria-hidden /> {t("clearFilters")}
         </Button>
       </div>
@@ -150,7 +176,7 @@ export function ProductBrowser({ searchQuery = "", initialCategory = "" }: { sea
           title={t("noProducts")}
           sub={all.length === 0 ? t("noProductsPublicSub") : t("noProductsSub")}
           action={all.length === 0 && isAuthenticated ? undefined : hasFilters ? (
-            <Button type="button" variant="outline" onClick={() => { setQ(""); setCategory(""); }}>
+            <Button type="button" variant="outline" onClick={() => { setQ(""); setCategory(""); setVendor(""); }}>
               {t("clearFilters")}
             </Button>
           ) : undefined}

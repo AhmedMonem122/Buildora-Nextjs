@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/env";
 import { serverGet } from "@/lib/api/client";
 import type { PublicCategoryNode } from "@/types/domain";
 
-const PUBLIC_PATHS = ["", "/about", "/services", "/contact", "/products", "/categories"];
+const PUBLIC_PATHS = ["", "/about", "/services", "/contact", "/products", "/categories", "/vendors"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();

@@ -68,6 +68,11 @@ export const adminApi = {
   securityEvents: () => apiGet<Record<string, unknown>[]>("/admin/security-events"),
 };
 
+export const contactApi = {
+  send: (input: { name: string; email: string; subject?: string; message: string }) =>
+    apiPost<{ received: boolean }>("/contact", input),
+};
+
 export const storageApi = {
   upload: async (file: File): Promise<unknown> => {
     const form = new FormData();

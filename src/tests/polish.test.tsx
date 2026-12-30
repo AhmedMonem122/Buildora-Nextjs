@@ -77,18 +77,29 @@ describe("active-route matching", () => {
 
 describe("favicon assets", () => {
   const root = process.cwd();
-  it("ships Buildora SVG icons and no default favicon.ico", () => {
-    expect(fs.existsSync(path.join(root, "app/icon.svg"))).toBe(true);
-    expect(fs.existsSync(path.join(root, "public/apple-icon.svg"))).toBe(true);
-    expect(fs.existsSync(path.join(root, "app/favicon.ico"))).toBe(false);
+  it("ships the branded Buildora icon set (SVG, PNG, ICO, Apple touch icon)", () => {
+    for (const file of [
+      "app/icon.svg",
+      "app/icon.png",
+      "app/apple-icon.png",
+      "app/favicon.ico",
+      "public/apple-icon.svg",
+      "public/icon-192.png",
+      "public/icon-512.png",
+    ]) {
+      expect(fs.existsSync(path.join(root, file))).toBe(true);
+    }
     const svg = fs.readFileSync(path.join(root, "app/icon.svg"), "utf8");
     expect(svg).toContain("viewBox");
-    expect(svg).toContain("#211a13");
+    expect(svg).toContain("#0a4a38");
+    expect(svg).toContain("#f2b34b");
   });
   it("layout declares explicit icons metadata", () => {
     const layout = fs.readFileSync(path.join(root, "app/[locale]/layout.tsx"), "utf8");
     expect(layout).toContain("/icon.svg");
-    expect(layout).toContain("/apple-icon.svg");
+    expect(layout).toContain("/icon.png");
+    expect(layout).toContain("/apple-icon.png");
+    expect(layout).toContain("/favicon.ico");
   });
 });
 

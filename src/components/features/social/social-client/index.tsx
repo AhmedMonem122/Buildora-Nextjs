@@ -14,8 +14,7 @@ import { messagingApi, notificationsApi, rfqApi } from "@/lib/api/social";
 import { useAuth } from "@/providers/auth-provider";
 import { EmptyState, ErrorState, ListSkeleton, StatusBadge } from "@/components/shared/states";
 import { formatDateTime, intlLocale, truncateId } from "@/lib/utils";
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
-import { createClient } from "@supabase/supabase-js";
+import { subscribeBroadcast } from "@/lib/realtime";
 
 export function ConversationsList() {
   const t = useTranslations("social");
@@ -79,27 +78,20 @@ export function ConversationDetail({ id }: { id: string }) {
   const { user } = useAuth();
   const [body, setBody] = React.useState("");
 
-  const messages = useQuery({ queryKey: ["messages", id], queryFn: () => messagingApi.listMessages(id) });
+  const messages = useQuery({
+    queryKey: ["messages", id],
+    queryFn: () => messagingApi.listMessages(id),
+    refetchInterval: 15_000,
+  });
   const participants = useQuery({ queryKey: ["participants", id], queryFn: () => messagingApi.participants(id), retry: false });
 
-  // Realtime (optional): subscribe only with public anon config; failures fall back to refetch polling.
+  // Realtime broadcast published by the NestJS API on `conversation:<id>`;
+  // polling above keeps the thread fresh if Realtime is unavailable.
   React.useEffect(() => {
-    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
-    let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | undefined;
-    try {
-      const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      channel = supabase
-        .channel(`conversation-${id}`)
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${id}` }, () => {
-          void queryClient.invalidateQueries({ queryKey: ["messages", id] });
-        })
-        .subscribe();
-    } catch {
-      return;
-    }
-    return () => {
-      void channel?.unsubscribe();
-    };
+    return subscribeBroadcast(`conversation:${id}`, "message.created", () => {
+      void queryClient.invalidateQueries({ queryKey: ["messages", id] });
+      void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+    });
   }, [id, queryClient]);
 
   const send = useMutation({
@@ -158,10 +150,22 @@ export function NotificationsList() {
   const tc = useTranslations("common");
   const locale = useLocale();
   const queryClient = useQueryClient();
-  const q = useQuery({ queryKey: ["notifications"], queryFn: () => notificationsApi.list() });
+  const { user } = useAuth();
+  const q = useQuery({
+    queryKey: ["notifications"],
+    queryFn: () => notificationsApi.list(),
+    refetchInterval: 20_000,
+  });
   const invalidate = () => { void queryClient.invalidateQueries({ queryKey: ["notifications"] }); void queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count"] }); };
   const markOne = useMutation({ mutationFn: (id: string) => notificationsApi.markRead(id), onSuccess: invalidate });
   const markAll = useMutation({ mutationFn: () => notificationsApi.markAllRead(), onSuccess: () => { toast.success(t("markAllRead")); invalidate(); }, onError: (e) => toast.error(e instanceof Error ? e.message : tc("actionFailed")) });
+
+  // Realtime broadcast published by the NestJS API on `user:<id>`.
+  React.useEffect(() => {
+    if (!user?.id) return;
+    return subscribeBroadcast(`user:${user.id}`, "notification.created", invalidate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   if (q.isPending) return <ListSkeleton />;
   if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;

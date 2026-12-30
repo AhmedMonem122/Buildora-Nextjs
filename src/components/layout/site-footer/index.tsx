@@ -29,6 +29,7 @@ export function SiteFooter() {
           <ul className="mt-3 space-y-2 text-sm">
             <li><FooterLink href={`/${locale}/products`}>{t("products")}</FooterLink></li>
             <li><FooterLink href={`/${locale}/categories`}>{t("categories")}</FooterLink></li>
+            <li><FooterLink href={`/${locale}/vendors`}>{t("vendors")}</FooterLink></li>
             <li><FooterLink href={`/${locale}/about`}>{t("about")}</FooterLink></li>
             <li><FooterLink href={`/${locale}/services`}>{t("services")}</FooterLink></li>
             <li><FooterLink href={`/${locale}/contact`}>{t("contact")}</FooterLink></li>

@@ -1,9 +1,11 @@
 import { apiGet, apiPost, apiPatch, apiPut, apiDelete } from "./client";
 import type {
-  Cart, Inventory, Order, Shipment, Vendor, VendorListing, ShippingRate,
+  Cart, Inventory, Order, Shipment, Vendor, VendorListing, ShippingRate, VendorMembershipSummary,
 } from "@/types/domain";
 
 export const vendorsApi = {
+  /** Vendor organizations the authenticated user is an active member of. */
+  mine: () => apiGet<VendorMembershipSummary[]>("/vendors/mine"),
   create: (input: { name: string; description?: string; contactEmail?: string; phone?: string }) =>
     apiPost<Vendor>("/vendors", input),
   listListings: (vendorId: string) => apiGet<VendorListing[]>(`/vendors/${vendorId}/listings`),
