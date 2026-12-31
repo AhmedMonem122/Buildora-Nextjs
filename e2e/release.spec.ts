@@ -116,88 +116,34 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 test.describe("public marketplace browsing", () => {
-  const product = {
-    id: "11111111-1111-4111-8111-111111111111",
-    name: "Portland cement 50kg",
-    primaryCategoryId: "cat-1",
-    additionalCategoryIds: [],
-    status: "PUBLISHED",
-    variants: [{ id: "var-1", isDefault: true }],
-    offers: [
-      {
-        id: "listing-1",
-        vendorId: "vendor-1",
-        vendorName: "Nile Cement Co.",
-        vendorSlug: "nile-cement",
-        variantId: "var-1",
-        price: 12.5,
-        currency: "USD",
-        inStock: true,
-        availableQuantity: 12,
-      },
-      {
-        id: "listing-2",
-        vendorId: "vendor-2",
-        vendorName: "Delta Build",
-        vendorSlug: "delta-build",
-        variantId: "var-1",
-        price: 9.75,
-        currency: "USD",
-        inStock: false,
-        availableQuantity: 0,
-      },
-    ],
-    createdAt: "2026-01-01T00:00:00.000Z",
-    updatedAt: "2026-01-01T00:00:00.000Z",
-  };
-  const productTwo = {
-    ...product,
-    id: "22222222-2222-4222-8222-222222222222",
-    name: "Steel rebar 12mm",
-    offers: [{ ...product.offers[0], id: "listing-3", price: 30, vendorName: "Delta Build" }],
-  };
-  const categories = [{ id: "cat-1", name: "Cement", parentId: null, children: [] }];
-
-  async function mockMarketplace(page: Page) {
-    await page.route("**/api/v1/marketplace/**", async (route) => {
-      const url = route.request().url();
-      if (route.request().method() === "OPTIONS") return respondJson(route, null);
-      const isDetail = /marketplace\/products\/[0-9a-f-]{36}/.test(url);
-      await respondJson(route, isDetail ? product : [product, productTwo]);
-    });
-    await page.route("**/api/v1/catalog/categories**", async (route) => {
-      await respondJson(route, categories);
-    });
-  }
-
   test("catalog lists products, filters by search, sorts by price, opens detail and sends guests to login", async ({ page }) => {
     const issues = trackPageIssues(page);
-    await mockMarketplace(page);
     await page.goto("/en/products");
     await expect(page.getByRole("heading", { level: 1, name: /products/i })).toBeVisible();
-    await expect(page.getByText("Portland cement 50kg")).toBeVisible();
-    await expect(page.getByText("Steel rebar 12mm")).toBeVisible();
+    // The catalog is server-rendered from the seeded demo database, so these
+    // assertions exercise the real SSR snapshot and the client-side filters.
+    await expect(page.getByText("Nile Portland Cement 50 kg")).toBeVisible();
+    await expect(page.getByText("Deformed Steel Rebar 12 m")).toBeVisible();
 
     await page.locator("#product-search").fill("cement");
-    await expect(page.getByText("Portland cement 50kg")).toBeVisible();
-    await expect(page.getByText("Steel rebar 12mm")).toHaveCount(0);
+    await expect(page.getByText("Nile Portland Cement 50 kg")).toBeVisible();
+    await expect(page.getByText("Deformed Steel Rebar 12 m")).toHaveCount(0);
 
     await page.locator("#product-search").fill("");
     await page.locator("#sort-filter").selectOption("price-asc");
     const firstCard = page.locator("[data-reveal-card]").first();
-    await expect(firstCard).toContainText("Portland cement 50kg");
+    await expect(firstCard).toContainText("AAC Lightweight Block");
 
-    await page.getByRole("link", { name: "Portland cement 50kg" }).first().click();
-    await expect(page).toHaveURL(/\/en\/products\/11111111/);
-    await expect(page.getByRole("heading", { level: 1, name: "Portland cement 50kg" })).toBeVisible();
-    await expect(page.getByText("Nile Cement Co.")).toBeVisible();
-    await expect(page.getByText("Delta Build")).toBeVisible();
-    await expect(page.getByText(/out of stock/i)).toBeVisible();
-    await expect(page.getByText(/in stock: 12/i)).toBeVisible();
+    await page.getByRole("link", { name: "Nile Portland Cement 50 kg" }).first().click();
+    await expect(page).toHaveURL(/\/en\/products\/01900000-0005-7000-8000-000000000001/);
+    await expect(page.getByRole("heading", { level: 1, name: "Nile Portland Cement 50 kg" })).toBeVisible();
+    await expect(page.getByText("Nile Cement Co.").first()).toBeVisible();
+    await expect(page.getByText("Sinai Build Supply").first()).toBeVisible();
+    await expect(page.getByText(/in stock: 240/i)).toBeVisible();
 
-    // Guest sees "Log in to buy" and is sent to login with a same-site next path.
+    // Guest sees "Log in to buy" on each offer and is sent to login with a same-site next path.
     await page.getByRole("button", { name: /log in to buy/i }).first().click();
-    await expect(page).toHaveURL(/\/en\/login\?next=%2Fen%2Fproducts%2F11111111/);
+    await expect(page).toHaveURL(/\/en\/login\?next=%2Fen%2Fproducts%2F01900000-0005-7000-8000-000000000001/);
 
     await expectNoHorizontalOverflow(page);
     expect(issues.pageErrors).toEqual([]);

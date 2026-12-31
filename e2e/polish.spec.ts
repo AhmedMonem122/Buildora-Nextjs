@@ -2,17 +2,25 @@ import { test, expect } from "@playwright/test";
 
 test("favicon is the Buildora SVG, not the default ico", async ({ page }) => {
   await page.goto("/en");
-  const iconHref = await page.locator('link[rel="icon"]').first().getAttribute("href");
-  expect(iconHref).toContain("icon");
-  expect(iconHref).not.toContain("favicon.ico");
+  const iconHrefs = await page
+    .locator('link[rel="icon"]')
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+  expect(iconHrefs.some((href) => /\/icon\.(svg|png)/.test(href))).toBe(true);
   const res = await page.request.get("/icon.svg");
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("image/svg+xml");
   const body = await res.text();
-  expect(body).toContain("#211a13");
-  const apple = await page.request.get("/apple-icon.svg");
+  expect(body).toContain("#0a4a38");
+  const png = await page.request.get("/icon.png");
+  expect(png.status()).toBe(200);
+  expect(png.headers()["content-type"]).toContain("image/png");
+  const ico = await page.request.get("/favicon.ico");
+  expect(ico.status()).toBe(200);
+  const icoBytes = await ico.body();
+  expect(icoBytes.includes(Buffer.from([0x89, 0x50, 0x4e, 0x47]))).toBe(true);
+  const apple = await page.request.get("/apple-icon.png");
   expect(apple.status()).toBe(200);
-  expect(apple.headers()["content-type"]).toContain("image/svg+xml");
+  expect(apple.headers()["content-type"]).toContain("image/png");
 });
 
 test("desktop nav marks current section, nested detail keeps parent active", async ({ page }) => {
@@ -115,6 +123,8 @@ test("root 404 respects dark color scheme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/en/this-page-does-not-exist-xyz");
   await expect(page.getByRole("heading", { name: /page not found/i })).toBeVisible();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   const shell = page.locator(".nf-shell");
-  await expect(shell).toHaveCSS("background-color", "rgb(23, 20, 16)");
+  // Chromium serialises the oklch design tokens as lab(); accept either form of the dark surface.
+  await expect(shell).toHaveCSS("background-color", /^(lab\(3\.|rgb\(23, 20, 16\))/);
 });
