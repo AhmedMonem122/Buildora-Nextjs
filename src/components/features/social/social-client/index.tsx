@@ -242,7 +242,7 @@ export function ConversationDetail({ id }: { id: string }) {
           {isVendor ? <Store className="size-5" /> : initialsOf(counterpartTitle)}
         </span>
         <div className="min-w-0">
-          <p className="truncate font-semibold">{counterpartTitle}</p>
+          <h1 className="truncate text-base font-semibold">{counterpartTitle}</h1>
           <p className="text-xs text-muted-foreground">
             {isVendor
               ? t("contactVendor")
