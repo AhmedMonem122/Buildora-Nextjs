@@ -20,7 +20,7 @@ export default async function RootNotFoundPage() {
   const t = await getTranslations({ locale: safe, namespace: "states" });
   const year = new Date().getFullYear();
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+    <div className="nf-shell flex min-h-dvh flex-col bg-background text-foreground">
       <header className="border-b bg-background/85 backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center px-4 sm:px-6 lg:px-8">
           <Link
