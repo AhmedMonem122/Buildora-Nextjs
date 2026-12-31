@@ -86,5 +86,6 @@ export const storageApi = {
   },
   list: () => apiGet<StorageFile[]>("/storage/files"),
   signedUrl: (path: string) => apiGet<{ url: string }>("/storage/signed-url", { path }),
-  remove: (path: string) => apiDelete<unknown>("/storage", { path }),
+  // The backend reads the storage path from the query string on DELETE /storage.
+  remove: (path: string) => apiDelete<unknown>(`/storage?path=${encodeURIComponent(path)}`),
 };
